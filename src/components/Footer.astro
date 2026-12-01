@@ -1,0 +1,19 @@
+---
+import { CONTACT_EMAIL, GITHUB_ORG_URL } from "../site";
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+	<div class="container footer-inner">
+		<p>© {year} Korgi · Open-source under MIT.</p>
+		<nav class="footer-nav">
+			<a href="/docs">Self-Hosting</a>
+			<a href="/support">Support</a>
+			<a href="/privacy">Privacy</a>
+			<a href="/terms">Terms</a>
+			<a href={GITHUB_ORG_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
+			<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+		</nav>
+	</div>
+</footer>

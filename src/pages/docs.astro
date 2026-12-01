@@ -1,0 +1,189 @@
+---
+import Base from "../layouts/Base.astro";
+import { GITHUB_RELAY_URL, GITHUB_SERVER_URL } from "../site";
+
+const composeQuickStart = `git clone https://github.com/korgisi/korgi.git
+cd korgi
+cp .env.example .env
+
+# Generate required secrets:
+openssl rand -hex 32   # -> SECRET_KEY
+openssl rand -hex 24   # -> POSTGRES_PASSWORD
+
+# Start with external S3 (Cloudflare R2, AWS S3, Backblaze B2):
+docker compose up -d
+
+# Or include bundled S3-compatible storage (Silo):
+# Set S3_SECRET_ACCESS_KEY and a phone-reachable S3_PUBLIC_ENDPOINT in .env
+docker compose --profile s3 up -d`;
+
+const verifyCommands = `curl http://localhost:8080/healthz
+curl http://localhost:8080/api/v1/server
+docker compose exec server korgi doctor`;
+
+const standaloneDocker = `docker run -d \\
+  --name korgi-server \\
+  --restart unless-stopped \\
+  --stop-timeout 60 \\
+  -p 8080:8080 \\
+  --env-file .env \\
+  ghcr.io/korgisi/korgi-server:latest`;
+
+const pushEnv = `PUSH_RELAY_URL=https://push.korgi.si
+PUSH_RELAY_SECRET=$(openssl rand -hex 32)`;
+---
+
+<Base
+	title="Self-Hosting Guide — Korgi"
+	description="Deploy your own Korgi server with Docker Compose, configure S3 storage, remote MCP servers, push notifications, and diagnostics."
+>
+	<section class="section">
+		<div class="container narrow prose">
+			<h1>Self-Hosting Guide</h1>
+			<p class="lead">
+				Korgi runs as a single Python container alongside Postgres and an
+				S3-compatible bucket. No Redis, no multi-service cluster, and no Korgi cloud
+				account required.
+			</p>
+
+			<h2>1. Prerequisites</h2>
+			<ul>
+				<li>Docker &amp; Docker Compose (Linux amd64 or arm64)</li>
+				<li>
+					An <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">OpenRouter API key</a>
+					(every model call is billed directly to your key)
+				</li>
+				<li>
+					S3-compatible object storage (Cloudflare R2, AWS S3, Backblaze B2, GCS) — or
+					use the bundled Silo S3 container via <code>--profile s3</code>
+				</li>
+				<li>
+					A public HTTPS reverse proxy (Caddy, Nginx, Traefik, or Cloudflare Tunnel) so
+					your iPhone can reach port <code>8080</code> securely
+				</li>
+			</ul>
+
+			<h2>2. Quick start with Docker Compose</h2>
+			<p>
+				Prebuilt multi-arch images are published to
+				<code>ghcr.io/korgisi/korgi-server</code> (<code>latest</code> on release
+				tags, <code>edge</code> on <code>main</code>). Source and compose files live
+				in <a href={GITHUB_SERVER_URL} target="_blank" rel="noopener noreferrer">korgisi/korgi</a>.
+			</p>
+			<pre class="code-block"><code>{composeQuickStart}</code></pre>
+			<p>
+				Database migrations run automatically on startup. Run a single server instance:
+				live SSE streams are fanned out in memory and the Procrastinate background
+				worker runs in the same process.
+			</p>
+
+			<h2>3. Verify health</h2>
+			<pre class="code-block"><code>{verifyCommands}</code></pre>
+			<p>
+				<code>korgi doctor</code> prints redacted configuration, checks Postgres,
+				Alembic, S3, OpenRouter, and <code>/healthz</code>, and shows scrubbed recent
+				logs.
+			</p>
+
+			<h2>4. Connect the iOS app</h2>
+			<p>
+				Open Korgi on your iPhone, enter your server's HTTPS URL (plain HTTP is
+				accepted on local networks), and sign in with the <code>ADMIN_USERNAME</code>
+				and <code>ADMIN_PASSWORD</code> from your <code>.env</code>. Changing
+				<code>ADMIN_PASSWORD</code> and restarting updates the stored password and
+				signs out existing sessions.
+			</p>
+
+			<h2>5. Remote MCP servers</h2>
+			<p>
+				Web search and external tools are added as remote <code>streamable_http</code>
+				MCP servers directly from the app (or via <code>/api/v1/mcp-servers</code>).
+				Korgi supports unauthenticated endpoints, custom encrypted headers, and OAuth
+				2.1 (RFC 9728/8414 discovery, RFC 7591 registration, PKCE).
+			</p>
+			<p>
+				For OAuth callbacks behind a reverse proxy, set
+				<code>PUBLIC_URL=https://agent.example.com</code> in <code>.env</code> so
+				the server registers the right callback URL
+				(<code>/api/v1/mcp-oauth/callback</code>).
+			</p>
+
+			<h2>6. Optional push notifications</h2>
+			<p>
+				Because Apple APNs requires notifications to be signed with the app
+				publisher's key, Korgi provides an optional, stateless open-source relay at
+				<code>https://push.korgi.si</code>
+				(<a href={GITHUB_RELAY_URL} target="_blank" rel="noopener noreferrer">source</a>).
+				It has no database, never logs tokens or payloads, and supports end-to-end
+				encrypted previews.
+			</p>
+			<pre class="code-block"><code>{pushEnv}</code></pre>
+			<p>
+				Leave <code>PUSH_RELAY_URL</code> unset to keep push notifications completely
+				disabled.
+			</p>
+
+			<h2>7. Standalone container</h2>
+			<p>
+				If you manage Postgres and S3 externally, run the image directly with
+				<code>DATABASE_URL</code> and <code>S3_*</code> in <code>.env</code>:
+			</p>
+			<pre class="code-block"><code>{standaloneDocker}</code></pre>
+
+			<h2>8. Key environment variables</h2>
+			<div class="table-wrap">
+				<table>
+					<thead>
+						<tr>
+							<th>Variable</th>
+							<th>Required</th>
+							<th>Purpose</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td><code>OPENROUTER_API_KEY</code></td>
+							<td>Yes</td>
+							<td>BYOK key used for all model requests</td>
+						</tr>
+						<tr>
+							<td><code>SECRET_KEY</code></td>
+							<td>Yes</td>
+							<td>32+ char key encrypting MCP headers &amp; OAuth tokens at rest</td>
+						</tr>
+						<tr>
+							<td><code>ADMIN_USERNAME</code>, <code>ADMIN_PASSWORD</code></td>
+							<td>Yes</td>
+							<td>Single-user login credentials (or <code>ADMIN_PASSWORD_HASH</code>)</td>
+						</tr>
+						<tr>
+							<td><code>POSTGRES_PASSWORD</code> / <code>DATABASE_URL</code></td>
+							<td>Yes</td>
+							<td>Postgres 17 connection (Compose wires bundled Postgres automatically)</td>
+						</tr>
+						<tr>
+							<td><code>S3_BUCKET</code>, <code>S3_ACCESS_KEY_ID</code>, <code>S3_SECRET_ACCESS_KEY</code></td>
+							<td>Yes</td>
+							<td>S3-compatible storage; add <code>S3_ENDPOINT</code>, <code>S3_PUBLIC_ENDPOINT</code>, <code>S3_FORCE_PATH_STYLE</code> as needed</td>
+						</tr>
+						<tr>
+							<td><code>PUBLIC_URL</code></td>
+							<td>Optional</td>
+							<td>Public HTTPS origin of your server for remote MCP OAuth callbacks</td>
+						</tr>
+						<tr>
+							<td><code>PUSH_RELAY_URL</code>, <code>PUSH_RELAY_SECRET</code></td>
+							<td>Optional</td>
+							<td>Enable iOS push notifications via <code>https://push.korgi.si</code></td>
+						</tr>
+						<tr>
+							<td><code>OTEL_EXPORTER_OTLP_ENDPOINT</code></td>
+							<td>Optional</td>
+							<td>Opt-in OpenTelemetry OTLP/HTTP traces &amp; logs (off by default)</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</section>
+</Base>

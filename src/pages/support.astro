@@ -1,0 +1,78 @@
+---
+import Base from "../layouts/Base.astro";
+import {
+	CONTACT_EMAIL,
+	GITHUB_RELAY_URL,
+	GITHUB_SERVER_URL,
+} from "../site";
+
+const contactHref = `mailto:${CONTACT_EMAIL}`;
+---
+
+<Base
+	title="Support — Korgi"
+	description="Troubleshooting, diagnostics, GitHub issues, and contact details for Korgi."
+>
+	<section class="section">
+		<div class="container narrow prose">
+			<h1>Support</h1>
+			<p class="lead">
+				Running into an issue with your Korgi server or the iOS app? Start with
+				diagnostics below, open a GitHub issue, or email us directly.
+			</p>
+			<div class="cta-row cta-row-start">
+				<a
+					class="button"
+					href={`${GITHUB_SERVER_URL}/issues`}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					<svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+						<path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+					</svg>
+					<span>Open a GitHub issue</span>
+				</a>
+				<a class="button button-secondary" href={contactHref}>{CONTACT_EMAIL}</a>
+			</div>
+
+			<h2>How do I diagnose server issues?</h2>
+			<p>
+				Run <code>korgi doctor</code> on your server (or
+				<code>docker compose exec server korgi doctor</code>). It prints redacted
+				config, checks Postgres, Alembic, S3, OpenRouter, and <code>/healthz</code>,
+				and includes scrubbed recent logs safe to attach to an issue.
+			</p>
+
+			<h2>How do I reset my password?</h2>
+			<p>
+				Update <code>ADMIN_PASSWORD</code> (or <code>ADMIN_PASSWORD_HASH</code>) in
+				your server's <code>.env</code> and restart the container. Korgi applies the
+				new password on startup and signs out all existing sessions.
+			</p>
+
+			<h2>How do push notifications work (and how do I turn them off)?</h2>
+			<p>
+				Push notifications are optional. Set
+				<code>PUSH_RELAY_URL=https://push.korgi.si</code> and a random
+				<code>PUSH_RELAY_SECRET</code> in your server's <code>.env</code> to enable
+				them via our stateless
+				<a href={GITHUB_RELAY_URL} target="_blank" rel="noopener noreferrer">open-source relay</a>,
+				or leave <code>PUSH_RELAY_URL</code> unset to keep push off completely.
+			</p>
+
+			<h2>How do I delete my data?</h2>
+			<p>
+				Everything lives on your own server — stop the container and remove your
+				Postgres database and S3 bucket to erase all data permanently.
+			</p>
+
+			<h2>Security vulnerabilities</h2>
+			<p>
+				Please do not open a public GitHub issue for security bugs. Report them
+				privately via GitHub Security Advisories or email
+				<a href={contactHref}>{CONTACT_EMAIL}</a> with <code>[SECURITY]</code> in
+				the subject line.
+			</p>
+		</div>
+	</section>
+</Base>

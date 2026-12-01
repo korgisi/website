@@ -1,0 +1,24 @@
+---
+import Base from "../layouts/Base.astro";
+import AppStoreBadge from "./AppStoreBadge.astro";
+
+interface Props {
+	message: string;
+}
+
+const { message } = Astro.props;
+---
+
+<Base title="Open in Korgi — Korgi" noindex>
+	<section class="section">
+		<div class="container narrow fallback">
+			<h1>Open in Korgi</h1>
+			<p class="lead">{message}</p>
+			<p>
+				This link opens in the Korgi app for iPhone. If you have it
+				installed, open this link on your iPhone. Otherwise, get the app first.
+			</p>
+			<AppStoreBadge />
+		</div>
+	</section>
+</Base>

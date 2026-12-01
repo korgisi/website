@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+#
+# CodeRabbit review config for korgisi/website.
+
+language: en-US
+
+reviews:
+  profile: assertive
+  request_changes_workflow: true
+  high_level_summary: true
+  poem: false
+  in_progress_fortune: false
+  sequence_diagrams: false
+  suggested_labels: false
+  suggested_reviewers: false
+  review_status: false
+  collapse_walkthrough: true
+
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+
+  path_filters:
+    - "!**/package-lock.json"
+    - "!**/dist/**"
+    - "!**/.astro/**"
+
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Static marketing site for Korgi (AGENTS.md, README.md).
+        - Must stay static: no login, no calls to the app/API, no user data, no client-side tracking without a privacy-policy update.
+        - Paths in `UNIVERSAL_LINK_PATHS` (`src/site.ts`) need a fallback page and, for wildcard paths, a rewrite in `netlify.toml`; `scripts/check-build.mjs` must list them.
+        - Changes to `src/pages/privacy.md` or `src/pages/terms.md` must bump the `effective` date.
+        - English only; no i18n layer.
+
+  pre_merge_checks:
+    custom_checks:
+      - name: No ticket references in code
+        mode: error
+        instructions: |
+          Fail if any added or modified line in source, script, config, or workflow files (anything except Markdown docs) references a tracker ticket key. Explain the reason inline instead. Pass otherwise.
+
+  tools:
+    biome:
+      enabled: true
+    eslint:
+      enabled: false
+    gitleaks:
+      enabled: true
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - "README.md"

@@ -1,0 +1,48 @@
+# Korgi Website
+
+Static project site, self-hosting guide, legal pages, and universal-link host for [Korgi](https://github.com/korgisi/korgi) (`korgi.si`), built with [Astro](https://astro.build) and hosted on Netlify. No login, no API calls, no user data.
+
+| Path | Purpose |
+|---|---|
+| `/` | Homepage with overview, Docker quick start, GitHub link, and App Store badge |
+| `/docs` | Self-hosting guide (Docker Compose, S3, reverse proxy, remote MCP, push relay, diagnostics) |
+| `/privacy`, `/terms` | Legal pages (Markdown in `src/pages/*.md`) — the URLs entered in App Store Connect |
+| `/support` | Self-hosting troubleshooting (`korgi doctor`), FAQs, GitHub issues, and support contact |
+| `/.well-known/apple-app-site-association` | Universal links for the iOS app (generated from `src/site.ts`) |
+| `/chat/*` | "Open in the app / get it on the App Store" fallback page for chat universal links |
+
+## Commands
+
+Requires Node.js 24+.
+
+```bash
+npm install
+npm run dev          # http://localhost:4321
+npm run build        # -> dist
+npm test             # build + scripts/check-build.mjs
+npm run typecheck    # astro check
+```
+
+## Configuration
+
+Build-time environment variables (Netlify UI → Site configuration → Environment variables):
+
+| Variable | Used for | Default |
+|---|---|---|
+| `PUBLIC_APP_STORE_ID` | App Store link and `apple-itunes-app` smart banner | none: generic App Store link, no banner |
+| `APPLE_TEAM_ID` | `appIDs` in `apple-app-site-association` | `TEAMID` |
+| `IOS_BUNDLE_ID` | `appIDs` in `apple-app-site-association` | `si.korgi.app` |
+| `SITE_URL` | canonical and hreflang URLs | `https://korgi.si` |
+
+## Deploy
+
+Netlify builds from Git using `netlify.toml` at the repository root (build command, publish directory `dist`, Node 24, universal-link rewrites, and headers). Leave build command and publish directory empty in the Netlify UI so `netlify.toml` applies.
+
+## Related Repositories
+
+- [`korgisi/korgi`](https://github.com/korgisi/korgi) — self-hosted Korgi server
+- [`korgisi/push-relay`](https://github.com/korgisi/push-relay) — stateless APNs push relay (`push.korgi.si`)
+
+## License
+
+[MIT](LICENSE)

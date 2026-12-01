@@ -1,0 +1,12 @@
+---
+interface Props {
+	href?: string;
+}
+
+const { href = "/" } = Astro.props;
+---
+
+<a class="logo" href={href} aria-label="Korgi home">
+	<img class="logo-mark" src="/logo.svg" alt="" width="21" height="36" />
+	<span class="logo-text">Korgi</span>
+</a>

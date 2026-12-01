@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /share/
+Disallow: /accept-invitation/
+Disallow: /verify-email
+Disallow: /reset-password

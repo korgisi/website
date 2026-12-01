@@ -1,0 +1,243 @@
+---
+import AppStoreBadge from "../components/AppStoreBadge.astro";
+import Base from "../layouts/Base.astro";
+import { GITHUB_RELAY_URL, GITHUB_SERVER_URL } from "../site";
+
+const features = [
+	{
+		icon: "key",
+		title: "Bring your own models",
+		body: "Connect your OpenRouter key and switch models per chat. Usage and cost are tracked for display — never marked up or billed by us.",
+	},
+	{
+		icon: "plug",
+		title: "Remote MCP tools",
+		body: "Plug in web search, issue trackers, docs, or custom tools over remote Streamable HTTP with encrypted headers or OAuth 2.1.",
+	},
+	{
+		icon: "loop",
+		title: "Resilient agent loop",
+		body: "Runs survive disconnects and server restarts, support mid-run steering and queueing, pause for inline questions, and spawn focused sub-agents.",
+	},
+	{
+		icon: "memory",
+		title: "Memory, persona & todos",
+		body: "Give your agent an editable persona, cross-chat memory, full-text chat search, and live task lists — or open an incognito chat with zero persistence.",
+	},
+	{
+		icon: "clock",
+		title: "Scheduled follow-ups",
+		body: "Ask Korgi to check back tomorrow or every Monday. A Postgres-backed worker runs the follow-up and delivers a push notification when it finishes.",
+	},
+	{
+		icon: "box",
+		title: "One container, no Redis",
+		body: "A single Python process serves the HTTP API, SSE streams, and background queue on Postgres + S3-compatible storage (R2, S3, B2, or bundled Silo).",
+	},
+];
+
+const quickStart = `git clone https://github.com/korgisi/korgi.git
+cd korgi
+cp .env.example .env
+# Fill in OPENROUTER_API_KEY, SECRET_KEY, ADMIN_USERNAME, ADMIN_PASSWORD, POSTGRES_PASSWORD, S3_*
+docker compose up -d`;
+---
+
+<Base
+	title="Korgi — your self-hosted personal AI agent"
+	description="An open-source, self-hosted personal AI agent with a native iOS app. Bring your own OpenRouter key, Postgres, and S3 storage."
+>
+	<section class="hero">
+		<div class="container hero-inner">
+			<p class="eyebrow">Open-source · Self-hosted · MIT License</p>
+			<h1>Your personal AI agent,<br /><em>on your own server</em></h1>
+			<p class="lead">
+				One Docker container runs the API, resilient agent loop, remote MCP tools,
+				and scheduled follow-ups. Connect from the native iOS app with your own
+				server URL and OpenRouter key.
+			</p>
+			<div class="hero-actions">
+				<div class="cta-row">
+					<a class="button" href="/docs">
+						<svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+							<path d="M14 2v4a2 2 0 0 0 2 2h4" />
+							<path d="M10 9H8" />
+							<path d="M16 13H8" />
+							<path d="M16 17H8" />
+						</svg>
+						<span>Self-host guide</span>
+					</a>
+					<a
+						class="button button-secondary"
+						href={GITHUB_SERVER_URL}
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						<svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+						</svg>
+						<span>View on GitHub</span>
+					</a>
+				</div>
+				<div class="store-row">
+					<AppStoreBadge />
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="section">
+		<div class="container">
+			<div class="section-head">
+				<h2>Built to run on your terms</h2>
+				<p class="muted">Everything you expect from a modern AI agent — hosted where you own the keys and the data.</p>
+			</div>
+			<div class="grid">
+				{
+					features.map((f) => (
+						<div class="card feature-card">
+							<div class="feature-icon" aria-hidden="true">
+								{f.icon === "key" && (
+									<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+										<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4" />
+										<path d="m21 2-9.6 9.6" />
+										<circle cx="7.5" cy="15.5" r="5.5" />
+									</svg>
+								)}
+								{f.icon === "plug" && (
+									<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+										<path d="M12 22v-5" />
+										<path d="M9 8V2" />
+										<path d="M15 8V2" />
+										<path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+									</svg>
+								)}
+								{f.icon === "loop" && (
+									<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+										<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+										<path d="M21 3v5h-5" />
+										<path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+										<path d="M8 16H3v5" />
+									</svg>
+								)}
+								{f.icon === "memory" && (
+									<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+										<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" />
+										<path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z" />
+									</svg>
+								)}
+								{f.icon === "clock" && (
+									<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+										<circle cx="12" cy="12" r="10" />
+										<polyline points="12 6 12 12 16 14" />
+									</svg>
+								)}
+								{f.icon === "box" && (
+									<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+										<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+										<path d="m3.3 7 8.7 5 8.7-5" />
+										<path d="M12 22V12" />
+									</svg>
+								)}
+							</div>
+							<h3>{f.title}</h3>
+							<p>{f.body}</p>
+						</div>
+					))
+				}
+			</div>
+		</div>
+	</section>
+
+	<section class="section section-alt">
+		<div class="container narrow">
+			<div class="section-head">
+				<h2>Up and running in minutes</h2>
+				<p class="muted">
+					Deploy on any VPS, home server, or cloud host with Docker Compose. Put a TLS
+					reverse proxy in front of port 8080 and point the iOS app at your URL.
+				</p>
+			</div>
+			<div class="terminal">
+				<div class="terminal-bar">
+					<span class="terminal-title">docker compose</span>
+					<button
+						type="button"
+						class="copy-button"
+						data-copy={quickStart}
+						aria-label="Copy quickstart commands"
+					>
+						Copy
+					</button>
+				</div>
+				<pre class="terminal-code"><code>{quickStart}</code></pre>
+			</div>
+			<p class="section-link">
+				<a href="/docs">Read the full self-hosting &amp; configuration guide →</a>
+			</p>
+		</div>
+	</section>
+
+	<section class="section business">
+		<div class="container narrow">
+			<div class="privacy-card">
+				<div class="feature-icon privacy-icon" aria-hidden="true">
+					<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+						<path d="m9 12 2 2 4-4" />
+					</svg>
+				</div>
+				<h2>Private by architecture</h2>
+				<p class="privacy-copy">
+					Your chats, files, memory, and MCP credentials live only in your Postgres
+					database and S3 bucket. Optional iOS push notifications go through our
+					open-source, stateless relay (<code>push.korgi.si</code>) with no database,
+					no payload logging, and optional end-to-end encrypted previews.
+				</p>
+				<div class="cta-row">
+					<a
+						class="button button-secondary"
+						href={GITHUB_RELAY_URL}
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						<svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+						</svg>
+						<span>Audit push-relay</span>
+					</a>
+					<a class="button button-secondary" href="/privacy">
+						<svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+							<path d="M14 2v4a2 2 0 0 0 2 2h4" />
+							<path d="M10 9H8" />
+							<path d="M16 13H8" />
+							<path d="M16 17H8" />
+						</svg>
+						<span>Privacy Policy</span>
+					</a>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<script>
+		for (const btn of document.querySelectorAll<HTMLButtonElement>(".copy-button")) {
+			btn.addEventListener("click", async () => {
+				const text = btn.dataset.copy;
+				if (!text) return;
+				try {
+					await navigator.clipboard.writeText(text);
+					const prev = btn.textContent;
+					btn.textContent = "Copied";
+					setTimeout(() => {
+						btn.textContent = prev;
+					}, 1800);
+				} catch {
+					// Clipboard access denied
+				}
+			});
+		}
+	</script>
+</Base>

@@ -1,0 +1,28 @@
+---
+import Base from "./Base.astro";
+
+interface Props {
+	frontmatter: {
+		title: string;
+		description: string;
+		effective: string;
+	};
+}
+
+const { title, description, effective } = Astro.props.frontmatter;
+const effectiveLabel = new Date(effective).toLocaleDateString("en-GB", {
+	day: "numeric",
+	month: "long",
+	year: "numeric",
+});
+---
+
+<Base title={`${title} — Korgi`} description={description}>
+	<section class="section">
+		<article class="container narrow prose">
+			<h1>{title}</h1>
+			<p class="muted">Effective {effectiveLabel}</p>
+			<slot />
+		</article>
+	</section>
+</Base>

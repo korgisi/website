@@ -15,12 +15,23 @@ const requiredPages = [
 	"404.html",
 ];
 
+const requiredAgentFiles = [
+	"llms.txt",
+	"llms-full.txt",
+	"skills/korgi-deploy/SKILL.md",
+];
+
 const requiredPaths = ["/chat/*"];
 
 const failures = [];
 
 for (const page of requiredPages) {
 	if (!existsSync(join(dist, page))) failures.push(`missing page: ${page}`);
+}
+
+for (const file of requiredAgentFiles) {
+	if (!existsSync(join(dist, file)))
+		failures.push(`missing agent file: ${file}`);
 }
 
 const aasaFile = join(dist, ".well-known/apple-app-site-association");
@@ -47,9 +58,56 @@ if (!home.includes("github.com/korgisi/korgi")) {
 if (!home.includes("apps.apple.com")) {
 	failures.push("homepage has no App Store link");
 }
+if (!home.includes("/llms.txt") || !home.includes("/docs#agent-deploy")) {
+	failures.push("homepage is missing agent deploy links");
+}
+
+const docs = readFileSync(join(dist, "docs/index.html"), "utf8");
+if (docs.includes("korgi-server")) {
+	failures.push("docs still references stale korgi-server image name");
+}
+if (!docs.includes("ghcr.io/korgisi/korgi:latest")) {
+	failures.push("docs is missing ghcr.io/korgisi/korgi:latest image");
+}
+if (
+	!docs.includes("/skills/korgi-deploy/SKILL.md") ||
+	!docs.includes("/llms.txt")
+) {
+	failures.push("docs is missing agent skill or llms.txt references");
+}
+
+const llms = join(dist, "llms.txt");
+if (existsSync(llms)) {
+	const llmsText = readFileSync(llms, "utf8");
+	if (
+		!llmsText.includes(
+			"raw.githubusercontent.com/korgisi/korgi/main/.env.example",
+		)
+	) {
+		failures.push("llms.txt is missing raw GitHub .env.example reference");
+	}
+	if (!llmsText.includes("/skills/korgi-deploy/SKILL.md")) {
+		failures.push("llms.txt is missing deploy skill link");
+	}
+}
+
+const skill = join(dist, "skills/korgi-deploy/SKILL.md");
+if (existsSync(skill)) {
+	const skillText = readFileSync(skill, "utf8");
+	if (
+		!skillText.includes("name: korgi-deploy") ||
+		!skillText.includes("korgi doctor")
+	) {
+		failures.push(
+			"SKILL.md is missing expected frontmatter or korgi doctor check",
+		);
+	}
+}
 
 if (failures.length > 0) {
 	console.error(failures.join("\n"));
 	process.exit(1);
 }
-console.log(`web build OK (${requiredPages.length} pages + AASA)`);
+console.log(
+	`web build OK (${requiredPages.length} pages + ${requiredAgentFiles.length} agent files + AASA)`,
+);

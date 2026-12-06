@@ -48,11 +48,15 @@ Inspect the current directory/server first (`docker --version`, `docker compose 
    - Or bundled Silo (`--profile s3`) — requires a phone-reachable `S3_PUBLIC_ENDPOINT` (e.g. `https://s3.example.com` or `http://<server-lan-ip>:9000`, never `localhost` or `http://s3:9000`).
 5. **Optional push notifications**: Whether to enable `PUSH_RELAY_URL=https://push.korgi.si`.
 
-## 4. Generate Secrets & Write `.env`
+## 4. Configure `.env` (Preserve Existing Secrets on Upgrades)
 
-Start from the live `.env.example` fetched in Step 1. Never print secrets back to logs or commit `.env` to git.
+If `.env` (or platform secrets) already exists on an existing deployment, **preserve existing values** — only add missing variables or update the specific setting the user asked to change. Never overwrite:
 
-Generate cryptographic secrets locally:
+- `SECRET_KEY` (changing it makes stored MCP headers and OAuth tokens unreadable)
+- `POSTGRES_PASSWORD` / `DATABASE_URL` (the Postgres data volume is already initialized with the original password)
+- `PUSH_RELAY_SECRET` (changing it changes `serverId` and invalidates existing iOS device push registrations)
+
+For a **fresh deployment** (starting from the live `.env.example` fetched in Step 1) or for any missing secret, generate cryptographic secrets locally (never print secrets to logs or commit `.env` to git):
 
 ```bash
 SECRET_KEY=$(openssl rand -hex 32)
@@ -96,6 +100,16 @@ docker compose up -d
 
 ```bash
 docker compose --profile s3 up -d
+```
+
+### Upgrade (Existing Docker Compose)
+
+Keep the existing `.env` intact, pull the updated image, and recreate the container (Alembic migrations run automatically on startup):
+
+```bash
+docker compose pull && docker compose up -d
+# Or, if using bundled Silo S3:
+docker compose --profile s3 pull && docker compose --profile s3 up -d
 ```
 
 ### Standalone Container

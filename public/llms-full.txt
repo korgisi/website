@@ -1,0 +1,191 @@
+# Korgi — Complete Agent & Self-Hosting Reference
+
+> Self-hosted, single-user personal AI agent with a native iOS client.
+> GitHub: https://github.com/korgisi/korgi
+> Push relay: https://github.com/korgisi/push-relay
+> Website: https://korgi.si
+> Deploy skill: https://korgi.si/skills/korgi-deploy/SKILL.md
+
+When preparing a deployment, always fetch the live `.env.example` and `docker-compose.yml` from `korgisi/korgi` `main` to pick up any recent environment variables or service updates:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/korgisi/korgi/main/.env.example -o .env.example
+curl -fsSL https://raw.githubusercontent.com/korgisi/korgi/main/docker-compose.yml -o docker-compose.yml
+```
+
+---
+
+## 1. Architecture Summary
+
+- **Single Python 3.12 service**: FastAPI (`/api/v1`), Pydantic AI step loop, and Procrastinate background worker in one process. No Redis required.
+- **Single-user auth**: One user row bootstrapped on startup from `ADMIN_USERNAME` and `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`). Sessions are opaque bearer tokens stored as SHA-256 hashes (60-day sliding lifetime). Changing `ADMIN_PASSWORD` / `ADMIN_PASSWORD_HASH` and restarting updates the password and invalidates all existing sessions.
+- **Single-instance rule**: Run **exactly one** `server` container/machine. Live SSE streams are fanned out via an in-memory `RunBroadcaster`, and the Procrastinate worker runs inside the same process.
+- **Automatic migrations**: Alembic migrations run automatically on startup.
+- **BYOK OpenRouter**: All LLM requests use `OPENROUTER_API_KEY`. Korgi never proxies or marks up model billing.
+- **Storage**: All user uploads and generated files live in an S3-compatible bucket (`uploads/{uuid}`, `generated/{uuid}`), never on container disk. Access is gated by Postgres `file` rows and pre-signed URLs.
+- **Remote MCP tools**: External tools (web search, trackers, docs, custom tools) are configured in-app or via `/api/v1/mcp-servers` using remote `streamable_http` (unauthenticated, encrypted custom headers, or OAuth 2.1 with RFC 9728/8414, RFC 7591, PKCE).
+- **Optional push notifications**: Delivered via stateless `https://push.korgi.si` (`korgisi/push-relay`), which holds the APNs `.p8` key, keeps no database, never logs payloads, and supports optional AES-256-GCM encrypted previews.
+
+---
+
+## 2. Deployment Topologies
+
+### Option A: Docker Compose + External S3 (Recommended for production)
+
+Best for a VPS or cloud VM paired with Cloudflare R2, AWS S3, Backblaze B2, or GCS.
+
+1. Clone `https://github.com/korgisi/korgi.git` (or download `docker-compose.yml` and `.env.example`).
+2. Copy `.env.example` to `.env` and fill in the required variables.
+3. Run `docker compose up -d`.
+4. Put a TLS reverse proxy (Caddy, Nginx, Traefik, or Cloudflare Tunnel) in front of port `8080`.
+
+### Option B: Docker Compose + Bundled S3 (`--profile s3`, Silo)
+
+Best for all-in-one homelab or single-VPS setups without an external object store.
+
+1. Keep `S3_ENDPOINT=http://s3:9000`, `S3_REGION=us-east-1`, `S3_FORCE_PATH_STYLE=true`.
+2. Set `S3_SECRET_ACCESS_KEY` (at least 8 characters; e.g. `openssl rand -hex 24`).
+3. Set `S3_PUBLIC_ENDPOINT` to a URL the user's iPhone can reach (e.g. `https://s3.example.com` behind TLS proxy, or `http://<server-lan-ip>:9000` on a LAN). Never use `localhost` or `http://s3:9000` for `S3_PUBLIC_ENDPOINT`.
+4. Run `docker compose --profile s3 up -d`. The `s3-init` job creates `S3_BUCKET` automatically.
+
+### Option C: Standalone Container (Managed Postgres + External S3)
+
+For platforms like Railway, Render, Coolify, Dokploy, DigitalOcean App Platform, Azure Container Apps, or any host with managed Postgres 17+ and S3:
+
+```bash
+docker run -d \
+  --name korgi \
+  --restart unless-stopped \
+  --stop-timeout 60 \
+  -p 8080:8080 \
+  --env-file .env \
+  ghcr.io/korgisi/korgi:latest
+```
+
+- Set `DATABASE_URL` directly (instead of `POSTGRES_*`). If Postgres requires a custom CA certificate, mount it into the container and pass `?sslmode=verify-ca&sslrootcert=/path/to/ca.crt` in `DATABASE_URL`.
+- Note `--stop-timeout 60` (or `stop_grace_period: 60s`) so in-flight runs flush as `interrupted` cleanly on shutdown/restart.
+
+### Option D: Fly.io
+
+`https://raw.githubusercontent.com/korgisi/korgi/main/fly.toml` defines:
+- `internal_port = 8080`, `force_https = true`, `2gb` RAM, `1` CPU.
+- Set all required env vars via `fly secrets set ...` and ensure only 1 machine runs (`fly scale count 1`).
+
+---
+
+## 3. Environment Variables Reference
+
+All settings are read from environment variables (and `.env` in the package root) and validated at startup by Pydantic (`src/core/settings.py`). Invalid values exit immediately with a list of variables to fix.
+
+### Required
+
+| Variable | Format / Rules | Purpose |
+|---|---|---|
+| `OPENROUTER_API_KEY` | Non-empty string | OpenRouter API key; server validates/requires it at startup |
+| `SECRET_KEY` | String, >=32 chars (`openssl rand -hex 32`) | AES-256-GCM encryption key for stored MCP headers & OAuth tokens |
+| `ADMIN_USERNAME` | Non-empty string (default in `.env.example`: `admin`) | Single-user login username |
+| `ADMIN_PASSWORD` | Non-empty string | Plaintext login password (set **either** `ADMIN_PASSWORD` or `ADMIN_PASSWORD_HASH`, never both) |
+| `ADMIN_PASSWORD_HASH` | `$argon2...` hash | Pre-hashed argon2id password (mutually exclusive with `ADMIN_PASSWORD`) |
+| `DATABASE_URL` | `postgresql://user:pass@host:5432/db` | Full Postgres connection string (Postgres 17+ recommended). Overrides `POSTGRES_*` |
+| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Parts | Used when `DATABASE_URL` is unset; passwords with special chars (`@`, `/`, `:`, `?`, `#`, `%`) are URL-encoded automatically. Default port `5432` |
+| `S3_BUCKET` | Non-empty string (bucket must exist for external S3) | S3 bucket for uploads and generated files |
+| `S3_ACCESS_KEY_ID` | Non-empty string | S3 access key / HMAC key ID |
+| `S3_SECRET_ACCESS_KEY` | Non-empty string (>=8 chars if using bundled Silo) | S3 secret access key |
+
+### S3 Configuration (Optional / Provider-Specific)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `S3_REGION` | `us-east-1` | Bucket region (`auto` for R2 / GCS) |
+| `S3_ENDPOINT` | unset (AWS S3) | Custom S3 endpoint URL (e.g. `https://<account>.r2.cloudflarestorage.com`, `http://s3:9000`) |
+| `S3_PUBLIC_ENDPOINT` | unset | Override used **only** when generating pre-signed URLs for the iOS app (essential when `S3_ENDPOINT` is an internal address like `http://s3:9000`) |
+| `S3_FORCE_PATH_STYLE` | `false` | Set `true` for MinIO, Silo, Garage, or path-style S3 hosts |
+
+#### S3 Provider Quick Matrix
+
+| Provider | `S3_ENDPOINT` | `S3_REGION` | `S3_FORCE_PATH_STYLE` |
+|---|---|---|---|
+| AWS S3 | *(unset)* | bucket region (e.g. `us-east-1`) | `false` |
+| Cloudflare R2 | `https://<account>.r2.cloudflarestorage.com` | `auto` | `false` |
+| Backblaze B2 | `https://s3.<region>.backblazeb2.com` | bucket region | `false` |
+| Google Cloud Storage (HMAC) | `https://storage.googleapis.com` | `auto` | `false` |
+| Bundled Silo / MinIO | `http://s3:9000` (with `S3_PUBLIC_ENDPOINT` set) | `us-east-1` | `true` |
+
+### Server, Identity & Networking
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `HOST` | `0.0.0.0` | Bind address |
+| `PORT` | `8080` | Bind port |
+| `SERVER_NAME` | `Korgi` | Display name returned by `GET /api/v1/server` and shown in the iOS app |
+| `PUBLIC_URL` | unset | Public `http(s)://` origin (no trailing path/query/credentials). Required behind a reverse proxy for remote MCP OAuth callbacks (`/api/v1/mcp-oauth/callback`) |
+| `MIN_APP_VERSION` | unset | Minimum iOS version (e.g. `1.0.0`); older clients receive `426 app_outdated` |
+| `DB_POOL_MAX_SIZE` | `3` | Async Postgres connection pool size |
+| `KORGI_IMAGE_TAG` | `latest` | Docker Compose only: GHCR tag (`latest`, `edge`, or semver like `1.0.0`) |
+| `KORGI_PORT` | `8080` | Docker Compose only: host port mapped to container `8080` |
+| `S3_PORT`, `S3_CONSOLE_PORT` | `9000`, `9001` | Docker Compose `--profile s3` only: host ports for Silo API and console |
+
+### Models & Agent Run Limits
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DEFAULT_MODEL` | `~deepseek/deepseek-flash-latest` | Default OpenRouter chat model ID when a chat doesn't specify one |
+| `SMALL_MODEL` | `~deepseek/deepseek-flash-latest` | Model used for chat titles, context compaction, and error explanations |
+| `RUN_MAX_STEPS` | `25` | Max agent steps per run |
+| `RUN_MAX_TOKENS` | `200000` | Max tokens per run |
+| `RUN_MAX_COST_USD` | `2.00` | Max estimated OpenRouter cost (USD) per run |
+| `RUN_TIMEOUT_SECONDS` | `300` | Wall-clock timeout per run |
+| `RUN_MAX_TOOL_FAILURES` | `3` | Consecutive/total tool-error threshold before stopping |
+| `CHILD_RUN_MAX_STEPS` | `12` | Max steps per sub-agent (`task` tool) |
+| `CHILD_RUN_MAX_TOKENS` | `80000` | Max tokens per sub-agent |
+| `CHILD_RUN_MAX_COST_USD` | `0.50` | Max cost (USD) per sub-agent |
+| `CHILD_RUN_TIMEOUT_SECONDS` | `120` | Wall-clock timeout per sub-agent |
+| `CHILD_RUN_MAX_TOOL_FAILURES` | `3` | Tool-failure threshold per sub-agent |
+| `GOAL_MAX_COST_USD` | `5.00` | Cumulative cost cap for autonomous multi-segment goals |
+| `GOAL_MAX_STEPS` | `200` | Cumulative step cap for goals |
+| `GOAL_MAX_DURATION_SECONDS` | `3600` | Cumulative duration cap for goals |
+
+### Push Notifications (Optional)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PUSH_RELAY_URL` | unset | Set to `https://push.korgi.si` (or your self-hosted relay; `http://` only allowed for loopback) to enable APNs push notifications |
+| `PUSH_RELAY_SECRET` | unset | Required when `PUSH_RELAY_URL` is set; >=16 chars (`openssl rand -hex 32`) |
+
+### Maintenance & Attachments
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ATTACHMENT_FETCH_ALLOWED_HOSTS` | unset | Comma-separated host/wildcard allowlist (e.g. `s3.example.com,*.example.com`) when cloning remote attachment URLs |
+| `INCOGNITO_CHAT_TTL_HOURS` | `24` | Idle hours before incognito chats are purged |
+| `FILE_ORPHAN_TTL_HOURS` | `24` | Hours before unattached `file` rows and unreferenced S3 objects are deleted |
+| `INCOGNITO_PURGE_HOUR_UTC` | `3` | UTC hour (0-23) for daily incognito purge job |
+| `FILE_CLEANUP_HOUR_UTC` | `4` | UTC hour (0-23) for daily file cleanup job |
+
+### Logging & OpenTelemetry (Opt-In, Off by Default)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `LOG_LEVEL` | `info` | `critical`, `error`, `warning`, `info`, or `debug` |
+| `LOG_FILE` | `<tmp>/korgi-<uid>/server.log` | Rolling JSON log file read by `korgi doctor` (set `none` to disable) |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP endpoint (e.g. `http://jaeger:4318` with `--profile observability`) |
+| `OTEL_SERVICE_NAME` | `korgi` | Service name reported to OTel |
+| `OTEL_EXPORTER_OTLP_HEADERS` | unset | Auth headers for OTLP collector (URL-encode spaces as `%20`) |
+| `OTEL_RESOURCE_ATTRIBUTES` | unset | Extra OTel resource attributes (e.g. `deployment.environment.name=production`) |
+| `DEPLOYMENT_ENVIRONMENT` | unset | Fallback for `deployment.environment.name` |
+| `OTEL_TRACES_EXPORTER` | `otlp` | Set `none` to disable traces |
+| `OTEL_LOGS_EXPORTER` | `otlp` | Set `none` to disable OTLP logs |
+| `OTEL_SDK_DISABLED` | `false` | Set `true` to disable OpenTelemetry completely |
+
+---
+
+## 4. Health, Diagnostics & CLI
+
+- `GET /healthz`: Returns `200` when Postgres is reachable and every background task (Procrastinate worker, maintenance scheduler) is running; otherwise `503`.
+- `GET /api/v1/server`: Public metadata (`name`, `version`, `minAppVersion`, push relay config, enabled features).
+- `GET /api/v1/openapi.json`: Full OpenAPI schema.
+- `korgi --version`: Prints server version.
+- `korgi doctor`: Prints redacted config, checks Postgres, Alembic migrations, S3 bucket read/write, OpenRouter API key, local `/healthz`, and telemetry, plus scrubbed recent logs.
+  - `docker compose exec server korgi doctor`
+  - `docker compose exec server korgi doctor --json`
+  - `docker compose exec server korgi doctor --logs 100`

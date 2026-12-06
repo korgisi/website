@@ -1,0 +1,36 @@
+# Korgi
+
+> Open-source, self-hosted single-user personal AI agent with a native iOS app. One Python 3.12 process (FastAPI + Pydantic AI + Procrastinate) serves the `/api/v1` HTTP API, SSE streams, and Postgres-backed job queue — no Redis required. Bring your own OpenRouter key, Postgres, and S3-compatible storage.
+
+## Live Source of Truth (Fetch First)
+
+Before writing configuration files or deploying, fetch the latest upstream files from `korgisi/korgi` (`main`):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/korgisi/korgi/main/README.md
+curl -fsSL https://raw.githubusercontent.com/korgisi/korgi/main/.env.example
+curl -fsSL https://raw.githubusercontent.com/korgisi/korgi/main/docker-compose.yml
+```
+
+- [Server README](https://raw.githubusercontent.com/korgisi/korgi/main/README.md): Quickstart, Docker Compose, local dev, S3 matrix, observability, and API overview
+- [Environment Example](https://raw.githubusercontent.com/korgisi/korgi/main/.env.example): Authoritative list of required and optional environment variables with comments
+- [Docker Compose Stack](https://raw.githubusercontent.com/korgisi/korgi/main/docker-compose.yml): Server, Postgres 17 (`pgvector`), optional Silo S3 (`--profile s3`), and optional Jaeger (`--profile observability`)
+- [Fly.io Config](https://raw.githubusercontent.com/korgisi/korgi/main/fly.toml): Sample Fly.io machine definition (`internal_port = 8080`, 2 GB RAM, 1 CPU)
+- [System Architecture](https://raw.githubusercontent.com/korgisi/korgi/main/ARCHITECTURE.md): Layer boundaries, auth, run engine, SSE streaming, HITL, tools, MCP, and file access model
+- [Push Relay README](https://raw.githubusercontent.com/korgisi/push-relay/main/README.md): Stateless APNs push relay hosted at `https://push.korgi.si`
+
+## Docs & Agent Resources
+
+- [Deploy Skill (SKILL.md)](https://korgi.si/skills/korgi-deploy/SKILL.md): Step-by-step agent runbook to provision Postgres/S3, generate secrets, deploy Korgi, configure TLS, and verify with `korgi doctor` (also at `https://korgi.si/skill.md`)
+- [Full Reference (llms-full.txt)](https://korgi.si/llms-full.txt): Complete environment variable reference, deploy topologies, S3 provider settings, CLI commands, and troubleshooting
+- [Self-Hosting Guide (HTML)](https://korgi.si/docs): Human-readable deployment guide and copy-paste agent prompt
+- [Support & Troubleshooting](https://korgi.si/support): Diagnostics (`korgi doctor`), password reset, push relay details, and security reporting
+
+## Key Facts for Agents
+
+- **Container image**: `ghcr.io/korgisi/korgi:latest` (`linux/amd64`, `linux/arm64`; `:edge` tracks `main`)
+- **Single instance required**: Live SSE streams fan out in memory and the Procrastinate background worker runs in the same process — do not scale horizontally to multiple replicas
+- **Required env vars**: `OPENROUTER_API_KEY`, `SECRET_KEY` (>=32 chars), `ADMIN_USERNAME`, exactly one of `ADMIN_PASSWORD` or `ADMIN_PASSWORD_HASH` (`$argon2id$...`), `DATABASE_URL` (or `POSTGRES_HOST`/`POSTGRES_USER`/`POSTGRES_PASSWORD`/`POSTGRES_DB`), `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`
+- **Bundled S3 pitfall (`--profile s3`)**: `S3_PUBLIC_ENDPOINT` must be reachable from the user's iPhone (e.g. `https://s3.example.com` or `http://<lan-ip>:9000`), never `localhost` or `http://s3:9000`
+- **Remote MCP OAuth**: Set `PUBLIC_URL=https://your-domain.example` behind a reverse proxy so OAuth callbacks use the public origin (`/api/v1/mcp-oauth/callback`)
+- **Health & diagnostics**: `GET /healthz`, `GET /api/v1/server`, and `korgi doctor` (`docker compose exec server korgi doctor`)

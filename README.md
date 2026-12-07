@@ -25,7 +25,7 @@ npm run typecheck    # astro check
 
 ## Configuration
 
-Build-time environment variables (Netlify UI → Site configuration → Environment variables):
+Build-time environment variables (set as GitHub Actions repository variables for automated deploys):
 
 | Variable | Used for | Default |
 |---|---|---|
@@ -36,7 +36,11 @@ Build-time environment variables (Netlify UI → Site configuration → Environm
 
 ## Deploy
 
-Netlify builds from Git using `netlify.toml` at the repository root (build command, publish directory `dist`, Node 24, universal-link rewrites, and headers). Leave build command and publish directory empty in the Netlify UI so `netlify.toml` applies.
+Pushes to `main` (or manual runs of `.github/workflows/deploy.yml`) build and verify `dist/` in GitHub Actions and publish it to Netlify via `netlify-cli` using `netlify.toml` (universal-link rewrites and headers).
+
+Required GitHub Actions secrets:
+- `NETLIFY_AUTH_TOKEN` — Netlify personal access token
+- `NETLIFY_SITE_ID` — Netlify site/project ID
 
 ## Related Repositories
 

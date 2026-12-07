@@ -1,5 +1,5 @@
 # Netlify config for korgi.si. Build-time env vars (PUBLIC_APP_STORE_ID,
-# APPLE_TEAM_ID, IOS_BUNDLE_ID, SITE_URL) are set in the Netlify UI.
+# APPLE_TEAM_ID, IOS_BUNDLE_ID, SITE_URL) are passed by `.github/workflows/deploy.yml`.
 [build]
   command = "npm run build"
   publish = "dist"

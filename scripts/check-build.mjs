@@ -28,6 +28,9 @@ const failures = [];
 for (const page of requiredPages) {
 	if (!existsSync(join(dist, page))) failures.push(`missing page: ${page}`);
 }
+if (!existsSync(join(dist, "icon.png"))) {
+	failures.push("missing icon.png");
+}
 
 for (const file of requiredAgentFiles) {
 	if (!existsSync(join(dist, file)))

@@ -23,6 +23,10 @@ for (const page of requiredPages) {
 	if (!existsSync(join(dist, page))) failures.push(`missing page: ${page}`);
 }
 
+if (!existsSync(join(dist, "icon.png"))) {
+	failures.push("missing icon.png");
+}
+
 const aasaFile = join(dist, ".well-known/apple-app-site-association");
 if (!existsSync(aasaFile)) {
 	failures.push("missing .well-known/apple-app-site-association");

@@ -37,6 +37,10 @@ for (const file of requiredAgentFiles) {
 		failures.push(`missing agent file: ${file}`);
 }
 
+if (!existsSync(join(dist, "icon.png"))) {
+	failures.push("missing icon.png");
+}
+
 const aasaFile = join(dist, ".well-known/apple-app-site-association");
 if (!existsSync(aasaFile)) {
 	failures.push("missing .well-known/apple-app-site-association");

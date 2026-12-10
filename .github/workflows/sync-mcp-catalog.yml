@@ -40,13 +40,15 @@ jobs:
             exit 0
           fi
           BRANCH="chore/sync-mcp-catalog"
+          git fetch origin "$BRANCH" 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
           git add public/catalog/mcps.json
           git commit -m "chore(catalog): sync MCP marketplace catalog"
           git push --force-with-lease origin "$BRANCH"
-          if ! gh pr view "$BRANCH" >/dev/null 2>&1; then
+          OPEN_PR_COUNT="$(gh pr list --state open --head "$BRANCH" --base main --json number --jq 'length')"
+          if [ "$OPEN_PR_COUNT" -eq 0 ]; then
             gh pr create \
               --base main \
               --head "$BRANCH" \

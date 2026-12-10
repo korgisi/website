@@ -1,6 +1,6 @@
 {
 	"schemaVersion": 1,
-	"generatedAt": "2026-12-10T09:39:10.152Z",
+	"generatedAt": "2026-12-10T09:40:30.472Z",
 	"categories": [
 		{
 			"id": "web-search",
@@ -297,6 +297,25 @@
 			"source": "curated"
 		},
 		{
+			"id": "com.zapier/zapier",
+			"name": "Zapier",
+			"description": "Automate workflows and run actions across 10,000+ apps with Zapier.",
+			"publisher": "Zapier",
+			"verified": true,
+			"featured": true,
+			"category": "productivity",
+			"iconUrl": null,
+			"websiteUrl": "https://zapier.com",
+			"repositoryUrl": null,
+			"stars": null,
+			"transport": "streamable_http",
+			"url": "https://mcp.zapier.com/api/v1/connect",
+			"urlVariables": {},
+			"authType": "oauth",
+			"headers": [],
+			"source": "curated"
+		},
+		{
 			"id": "com.asana/asana",
 			"name": "Asana",
 			"description": "Track tasks, projects, milestones, and team goals in Asana.",
@@ -525,6 +544,25 @@
 			"source": "curated"
 		},
 		{
+			"id": "fyi.levels/levels-fyi",
+			"name": "Levels.fyi",
+			"description": "Look up tech salary benchmarks, career levels, and open job listings.",
+			"publisher": "Levels.fyi",
+			"verified": true,
+			"featured": false,
+			"category": "finance",
+			"iconUrl": null,
+			"websiteUrl": "https://levels.fyi",
+			"repositoryUrl": null,
+			"stars": null,
+			"transport": "streamable_http",
+			"url": "https://mcp.levels.fyi/",
+			"urlVariables": {},
+			"authType": "none",
+			"headers": [],
+			"source": "curated"
+		},
+		{
 			"id": "com.mobbin/mobbin",
 			"name": "Mobbin",
 			"description": "Search 600,000+ real mobile and web app screens and UI flows.",
@@ -677,6 +715,25 @@
 			"source": "curated"
 		},
 		{
+			"id": "com.semrush/semrush",
+			"name": "Semrush",
+			"description": "Run SEO workflows, keyword research, backlink audits, and competitor analytics.",
+			"publisher": "Semrush",
+			"verified": true,
+			"featured": false,
+			"category": "data",
+			"iconUrl": null,
+			"websiteUrl": "https://semrush.com",
+			"repositoryUrl": null,
+			"stars": null,
+			"transport": "streamable_http",
+			"url": "https://mcp.semrush.com/v2/mcp",
+			"urlVariables": {},
+			"authType": "oauth",
+			"headers": [],
+			"source": "curated"
+		},
+		{
 			"id": "com.supabase/supabase",
 			"name": "Supabase",
 			"description": "Query Postgres databases, edge functions, and Supabase projects.",
@@ -747,6 +804,25 @@
 			"stars": null,
 			"transport": "streamable_http",
 			"url": "https://mcp.webflow.com/mcp",
+			"urlVariables": {},
+			"authType": "oauth",
+			"headers": [],
+			"source": "curated"
+		},
+		{
+			"id": "ai.wisprflow/wispr-flow",
+			"name": "Wispr Flow",
+			"description": "Search and read your Wispr Flow meeting notes, transcripts, and calendar events.",
+			"publisher": "Wispr Flow",
+			"verified": true,
+			"featured": false,
+			"category": "productivity",
+			"iconUrl": null,
+			"websiteUrl": "https://wisprflow.ai",
+			"repositoryUrl": null,
+			"stars": null,
+			"transport": "streamable_http",
+			"url": "https://api.wisprflow.ai/connect/mcp",
 			"urlVariables": {},
 			"authType": "oauth",
 			"headers": [],

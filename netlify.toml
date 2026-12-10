@@ -1,5 +1,5 @@
 # Netlify config for korgi.si. Build-time env vars (PUBLIC_APP_STORE_ID,
-# APPLE_TEAM_ID, IOS_BUNDLE_ID, SITE_URL) are set in the Netlify UI.
+# APPLE_TEAM_ID, IOS_BUNDLE_ID, SITE_URL) are passed by `.github/workflows/deploy.yml`.
 [build]
   command = "npm run build"
   publish = "dist"
@@ -20,6 +20,12 @@
   to = "/chat/index.html"
   status = 200
 
+# Short alias for the agent deploy skill so `https://korgi.si/skill.md` works directly.
+[[redirects]]
+  from = "/skill.md"
+  to = "/skills/korgi-deploy/SKILL.md"
+  status = 200
+
 # Apple fetches this without a file extension and requires JSON, no redirect.
 [[headers]]
   for = "/.well-known/apple-app-site-association"
@@ -38,6 +44,35 @@
   for = "/catalog/icons/*"
   [headers.values]
     Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/llms.txt"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/llms-full.txt"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/skill.md"
+  [headers.values]
+    Content-Type = "text/markdown; charset=utf-8"
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/skills/*"
+  [headers.values]
+    Content-Type = "text/markdown; charset=utf-8"
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/icon.png"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
 
 [[headers]]
   for = "/_astro/*"

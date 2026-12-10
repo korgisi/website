@@ -22,20 +22,25 @@ curl http://localhost:8080/api/v1/server
 docker compose exec server korgi doctor`;
 
 const standaloneDocker = `docker run -d \\
-  --name korgi-server \\
+  --name korgi \\
   --restart unless-stopped \\
   --stop-timeout 60 \\
   -p 8080:8080 \\
   --env-file .env \\
-  ghcr.io/korgisi/korgi-server:latest`;
+  ghcr.io/korgisi/korgi:latest`;
 
 const pushEnv = `PUSH_RELAY_URL=https://push.korgi.si
 PUSH_RELAY_SECRET=$(openssl rand -hex 32)`;
+
+const agentPrompt = `Read https://korgi.si/skills/korgi-deploy/SKILL.md and https://korgi.si/llms.txt, then help me deploy Korgi from https://github.com/korgisi/korgi. Ask me where I want to host it, whether I want external S3 or bundled Silo (--profile s3), and for my OpenRouter API key, then configure .env, start the stack, and verify with \`korgi doctor\`.`;
+
+const installSkill = `mkdir -p ~/.agents/skills/korgi-deploy
+curl -fsSL https://korgi.si/skills/korgi-deploy/SKILL.md -o ~/.agents/skills/korgi-deploy/SKILL.md`;
 ---
 
 <Base
 	title="Self-Hosting Guide — Korgi"
-	description="Deploy your own Korgi server with Docker Compose, configure S3 storage, remote MCP servers, push notifications, and diagnostics."
+	description="Deploy your own Korgi server with Docker Compose, a coding agent, S3 storage, remote MCP servers, push notifications, and diagnostics."
 >
 	<section class="section">
 		<div class="container narrow prose">
@@ -44,6 +49,51 @@ PUSH_RELAY_SECRET=$(openssl rand -hex 32)`;
 				Korgi runs as a single Python container alongside Postgres and an
 				S3-compatible bucket. No Redis, no multi-service cluster, and no Korgi cloud
 				account required.
+			</p>
+
+			<h2 id="agent-deploy">Deploy with a coding agent</h2>
+			<p>
+				Using OpenCode, Claude Code, Cursor, or Codex? Paste this prompt into your
+				agent — it reads the live <a href="/skills/korgi-deploy/SKILL.md">deploy skill</a>
+				and <a href="/llms.txt"><code>llms.txt</code></a>, fetches the latest
+				<code>.env.example</code> and <code>docker-compose.yml</code> from GitHub,
+				provisions secrets, and verifies your server with <code>korgi doctor</code>.
+			</p>
+			<div class="terminal">
+				<div class="terminal-bar">
+					<span class="terminal-title">agent prompt</span>
+					<button
+						type="button"
+						class="copy-button"
+						data-copy={agentPrompt}
+						aria-label="Copy agent deploy prompt"
+					>
+						Copy
+					</button>
+				</div>
+				<pre class="terminal-code terminal-code-wrap"><code>{agentPrompt}</code></pre>
+			</div>
+			<p>
+				Or install the skill locally so any compatible agent can discover it automatically:
+			</p>
+			<div class="terminal">
+				<div class="terminal-bar">
+					<span class="terminal-title">install deploy skill</span>
+					<button
+						type="button"
+						class="copy-button"
+						data-copy={installSkill}
+						aria-label="Copy skill install commands"
+					>
+						Copy
+					</button>
+				</div>
+				<pre class="terminal-code"><code>{installSkill}</code></pre>
+			</div>
+			<p class="muted">
+				Machine-readable docs: <a href="/llms.txt"><code>/llms.txt</code></a> ·{" "}
+				<a href="/llms-full.txt"><code>/llms-full.txt</code></a> ·{" "}
+				<a href="/skills/korgi-deploy/SKILL.md"><code>/skills/korgi-deploy/SKILL.md</code></a>
 			</p>
 
 			<h2>1. Prerequisites</h2>
@@ -66,7 +116,7 @@ PUSH_RELAY_SECRET=$(openssl rand -hex 32)`;
 			<h2>2. Quick start with Docker Compose</h2>
 			<p>
 				Prebuilt multi-arch images are published to
-				<code>ghcr.io/korgisi/korgi-server</code> (<code>latest</code> on release
+				<code>ghcr.io/korgisi/korgi</code> (<code>latest</code> on release
 				tags, <code>edge</code> on <code>main</code>). Source and compose files live
 				in <a href={GITHUB_SERVER_URL} target="_blank" rel="noopener noreferrer">korgisi/korgi</a>.
 			</p>
@@ -186,4 +236,23 @@ PUSH_RELAY_SECRET=$(openssl rand -hex 32)`;
 			</div>
 		</div>
 	</section>
+
+	<script>
+		for (const btn of document.querySelectorAll<HTMLButtonElement>(".copy-button")) {
+			btn.addEventListener("click", async () => {
+				const text = btn.dataset.copy;
+				if (!text) return;
+				try {
+					await navigator.clipboard.writeText(text);
+					const prev = btn.textContent;
+					btn.textContent = "Copied";
+					setTimeout(() => {
+						btn.textContent = prev;
+					}, 1800);
+				} catch {
+					// Clipboard access denied
+				}
+			});
+		}
+	</script>
 </Base>

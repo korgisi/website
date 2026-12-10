@@ -7,7 +7,7 @@ on:
 
 permissions:
   contents: write
-  actions: write
+  pull-requests: write
 
 jobs:
   sync:
@@ -31,17 +31,27 @@ jobs:
       - name: Validate catalog and site build
         run: npm test
 
-      - name: Commit updated catalog and trigger deploy
+      - name: Open or update catalog sync PR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if git diff --quiet -- public/catalog; then
+          if git diff --quiet -- public/catalog/mcps.json; then
             echo "No catalog changes to commit."
             exit 0
           fi
+          BRANCH="chore/sync-mcp-catalog"
+          git fetch origin "$BRANCH" 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/catalog
+          git checkout -B "$BRANCH"
+          git add public/catalog/mcps.json
           git commit -m "chore(catalog): sync MCP marketplace catalog"
-          git push
-          gh workflow run deploy.yml --ref main
+          git push --force-with-lease origin "$BRANCH"
+          OPEN_PR_COUNT="$(gh pr list --state open --head "$BRANCH" --base main --json number --jq 'length')"
+          if [ "$OPEN_PR_COUNT" -eq 0 ]; then
+            gh pr create \
+              --base main \
+              --head "$BRANCH" \
+              --title "chore(catalog): sync MCP marketplace catalog" \
+              --body "Automated sync of \`public/catalog/mcps.json\` from the Official MCP Registry and curated overrides."
+          fi

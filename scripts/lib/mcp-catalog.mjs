@@ -419,6 +419,28 @@ function pickRegistryIconUrl(icons) {
 }
 
 /**
+ * Build a 128px PNG favicon URL for a server from its website or remote host
+ * so clients render real brand icons without committing binary files to git.
+ */
+export function faviconUrlForServer(websiteUrl, remoteUrl) {
+	for (const raw of [websiteUrl, remoteUrl]) {
+		if (typeof raw !== "string" || !raw.trim()) continue;
+		const parseable = raw.trim().replace(/\{[a-zA-Z0-9_.-]+\}/g, "placeholder");
+		try {
+			let host = new URL(parseable).hostname.toLowerCase();
+			if (!host || !host.includes(".")) continue;
+			if (raw === remoteUrl) {
+				host = host.replace(/^(mcp|api|docs|observability)\./, "");
+			}
+			return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
+		} catch {
+			// Try next candidate URL
+		}
+	}
+	return null;
+}
+
+/**
  * Convert an Official MCP Registry server envelope into a normalized catalog entry,
  * or return null if it does not expose a valid remote `streamable-http` endpoint.
  */
@@ -476,7 +498,9 @@ export function mapRegistryServer(envelope, validCategoryIds) {
 		verified,
 		featured: false,
 		category: inferCategory(displayName, description, validCategoryIds),
-		iconUrl: pickRegistryIconUrl(server.icons),
+		iconUrl:
+			pickRegistryIconUrl(server.icons) ??
+			faviconUrlForServer(websiteUrl, url),
 		websiteUrl,
 		repositoryUrl,
 		stars: null,
@@ -610,6 +634,8 @@ export function buildCatalog({
 			}
 		}
 
+		const resolvedWebsiteUrl =
+			curated.websiteUrl ?? matched?.websiteUrl ?? null;
 		const merged = {
 			id: curated.id,
 			name: curated.name,
@@ -618,8 +644,11 @@ export function buildCatalog({
 			verified: curated.verified,
 			featured: curated.featured,
 			category: curated.category,
-			iconUrl: curated.iconUrl ?? matched?.iconUrl ?? null,
-			websiteUrl: curated.websiteUrl ?? matched?.websiteUrl ?? null,
+			iconUrl:
+				curated.iconUrl ??
+				matched?.iconUrl ??
+				faviconUrlForServer(resolvedWebsiteUrl, curated.url),
+			websiteUrl: resolvedWebsiteUrl,
 			repositoryUrl: curated.repositoryUrl ?? matched?.repositoryUrl ?? null,
 			stars: curated.stars ?? matched?.stars ?? null,
 			transport: "streamable_http",

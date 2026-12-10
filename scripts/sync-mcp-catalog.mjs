@@ -74,12 +74,39 @@ function isPrivateOrReservedIp(ip) {
 	return true;
 }
 
-async function assertPublicHttpsDestination(rawUrl) {
+async function lookupWithSignal(hostname, signal) {
+	if (signal?.aborted) {
+		throw new Error(`DNS lookup aborted for ${hostname}`);
+	}
+	if (!signal) {
+		return await lookup(hostname, { all: true });
+	}
+	return await new Promise((resolve, reject) => {
+		const onAbort = () =>
+			reject(new Error(`DNS lookup timed out for ${hostname}`));
+		signal.addEventListener("abort", onAbort, { once: true });
+		lookup(hostname, { all: true })
+			.then((records) => {
+				signal.removeEventListener("abort", onAbort);
+				if (signal.aborted) {
+					reject(new Error(`DNS lookup timed out for ${hostname}`));
+					return;
+				}
+				resolve(records);
+			})
+			.catch((err) => {
+				signal.removeEventListener("abort", onAbort);
+				reject(err);
+			});
+	});
+}
+
+async function assertPublicHttpsDestination(rawUrl, signal) {
 	if (!isValidRemoteUrl(rawUrl)) {
 		throw new Error(`Rejected non-public or non-HTTPS URL: ${rawUrl}`);
 	}
 	const parsed = new URL(rawUrl);
-	const records = await lookup(parsed.hostname, { all: true });
+	const records = await lookupWithSignal(parsed.hostname, signal);
 	if (!Array.isArray(records) || records.length === 0) {
 		throw new Error(`DNS lookup returned no records for ${parsed.hostname}`);
 	}
@@ -104,7 +131,10 @@ async function safeFetch(url, options = {}, { timeoutMs = 5000 } = {}) {
 
 	try {
 		for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
-			await assertPublicHttpsDestination(currentUrl);
+			await assertPublicHttpsDestination(currentUrl, controller.signal);
+			if (controller.signal.aborted) {
+				throw new Error(`Request timed out before fetch: ${currentUrl}`);
+			}
 			const response = await fetch(currentUrl, {
 				...options,
 				method,

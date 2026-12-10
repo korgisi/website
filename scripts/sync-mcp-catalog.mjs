@@ -21,20 +21,16 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const CURATED_PATH = join(ROOT, "data/mcp-curated.json");
 const OUTPUT_PATH = join(ROOT, "public/catalog/mcps.json");
-const ICONS_DIR = join(ROOT, "public/catalog/icons");
 const REGISTRY_URL =
 	"https://registry.modelcontextprotocol.io/v0.1/servers?version=latest&limit=100";
-const PUBLIC_ICONS_BASE = "https://korgi.si/catalog/icons";
 const MAX_REGISTRY_PAGES = 40;
 const PROBE_TIMEOUT_MS = 5000;
 const PROBE_CONCURRENCY = 8;
-const MAX_ICON_BYTES = 256 * 1024;
 const MAX_REDIRECT_HOPS = 5;
 
 const args = new Set(process.argv.slice(2));
 const curatedOnly = args.has("--curated-only");
 const skipProbes = args.has("--skip-probes");
-const skipIcons = args.has("--skip-icons");
 
 function isPrivateOrReservedIp(ip) {
 	const normalized = ip.trim().toLowerCase();
@@ -361,92 +357,6 @@ async function checkProtectedResourceMetadata(serverUrl, wwwAuthHeader) {
 	return false;
 }
 
-function safeIconFilename(serverId, mimeType) {
-	const ext =
-		mimeType === "image/webp"
-			? "webp"
-			: mimeType === "image/jpeg"
-				? "jpg"
-				: "png";
-	const slug = serverId
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-|-$/g, "");
-	return `${slug}.${ext}`;
-}
-
-async function readBodyWithByteLimit(response, maxBytes) {
-	const contentLength = Number(response.headers.get("content-length") ?? "0");
-	if (Number.isFinite(contentLength) && contentLength > maxBytes) {
-		await response.body?.cancel();
-		return null;
-	}
-	if (!response.body) return null;
-
-	const reader = response.body.getReader();
-	const chunks = [];
-	let totalBytes = 0;
-
-	while (true) {
-		const { done, value } = await reader.read();
-		if (done) break;
-		totalBytes += value.byteLength;
-		if (totalBytes > maxBytes) {
-			await reader.cancel();
-			return null;
-		}
-		chunks.push(value);
-	}
-
-	if (totalBytes === 0) return null;
-	const combined = new Uint8Array(totalBytes);
-	let offset = 0;
-	for (const chunk of chunks) {
-		combined.set(chunk, offset);
-		offset += chunk.byteLength;
-	}
-	return combined;
-}
-
-async function mirrorIcon(server) {
-	if (!server.iconUrl || server.iconUrl.startsWith(PUBLIC_ICONS_BASE)) {
-		return server.iconUrl;
-	}
-	let handle;
-	try {
-		handle = await safeFetch(
-			server.iconUrl,
-			{ headers: { "User-Agent": "korgi-mcp-catalog-sync/1.0" } },
-			{ timeoutMs: 5000 },
-		);
-		const { response } = handle;
-		if (!response.ok) {
-			await response.body?.cancel();
-			return null;
-		}
-		const contentType = (response.headers.get("content-type") ?? "")
-			.split(";")[0]
-			.trim()
-			.toLowerCase();
-		if (!["image/png", "image/jpeg", "image/webp"].includes(contentType)) {
-			await response.body?.cancel();
-			return null;
-		}
-		const buffer = await readBodyWithByteLimit(response, MAX_ICON_BYTES);
-		if (!buffer) {
-			return null;
-		}
-		mkdirSync(ICONS_DIR, { recursive: true });
-		const filename = safeIconFilename(server.id, contentType);
-		writeFileSync(join(ICONS_DIR, filename), buffer);
-		return `${PUBLIC_ICONS_BASE}/${filename}`;
-	} catch {
-		return null;
-	} finally {
-		handle?.cleanup();
-	}
-}
-
 async function main() {
 	const curatedData = JSON.parse(readFileSync(CURATED_PATH, "utf8"));
 	const validCategoryIds = new Set(
@@ -501,14 +411,6 @@ async function main() {
 			}
 		});
 		catalog.servers = sortCatalogServers(catalog.servers, curatedData);
-
-		if (!skipIcons) {
-			await runWithConcurrency(catalog.servers, 6, async (server) => {
-				if (server.iconUrl && !server.iconUrl.startsWith(PUBLIC_ICONS_BASE)) {
-					server.iconUrl = await mirrorIcon(server);
-				}
-			});
-		}
 	}
 
 	const errors = validateCatalogDocument(catalog);

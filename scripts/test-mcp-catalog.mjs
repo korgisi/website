@@ -5,6 +5,7 @@ import {
 	DEFAULT_CATEGORIES,
 	derivePublisherInfo,
 	extractGitHubRepo,
+	faviconUrlForServer,
 	isValidRemoteUrl,
 	mapRegistryServer,
 	normalizeRemoteUrl,
@@ -288,6 +289,17 @@ test("sortCatalogServers reorders entries after star enrichment while preserving
 	assert.deepEqual(
 		sorted.map((s) => s.id),
 		["b", "a", "d", "c"],
+	);
+});
+
+test("faviconUrlForServer derives 128px PNG favicon URL from website or remote host", () => {
+	assert.equal(
+		faviconUrlForServer("https://linear.app", "https://mcp.linear.app/mcp"),
+		"https://www.google.com/s2/favicons?domain=linear.app&sz=128",
+	);
+	assert.equal(
+		faviconUrlForServer(null, "https://mcp.example.com/mcp"),
+		"https://www.google.com/s2/favicons?domain=example.com&sz=128",
 	);
 });
 

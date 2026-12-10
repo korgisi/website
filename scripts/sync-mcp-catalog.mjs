@@ -223,7 +223,7 @@ async function mirrorIcon(server) {
 		if (!["image/png", "image/jpeg", "image/webp"].includes(contentType)) {
 			return null;
 		}
-		const buffer = Buffer.from(await response.arrayBuffer());
+		const buffer = new Uint8Array(await response.arrayBuffer());
 		if (buffer.length === 0 || buffer.length > MAX_ICON_BYTES) {
 			return null;
 		}

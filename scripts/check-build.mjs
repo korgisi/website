@@ -2,6 +2,7 @@
 // apple-app-site-association file is valid JSON listing every universal link.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { validateCatalogDocument } from "./lib/mcp-catalog.mjs";
 
 const dist = new URL("../dist/", import.meta.url).pathname;
 
@@ -111,10 +112,34 @@ if (existsSync(skill)) {
 	}
 }
 
+const catalogFile = join(dist, "catalog/mcps.json");
+if (!existsSync(catalogFile)) {
+	failures.push("missing catalog/mcps.json");
+} else {
+	const catalog = JSON.parse(readFileSync(catalogFile, "utf8"));
+	for (const err of validateCatalogDocument(catalog)) {
+		failures.push(`catalog/mcps.json: ${err}`);
+	}
+	const iconPrefix = "https://korgi.si/catalog/icons/";
+	for (const server of catalog.servers ?? []) {
+		if (
+			typeof server.iconUrl === "string" &&
+			server.iconUrl.startsWith(iconPrefix)
+		) {
+			const relIcon = server.iconUrl.slice(iconPrefix.length);
+			if (!existsSync(join(dist, "catalog/icons", relIcon))) {
+				failures.push(
+					`catalog/mcps.json: missing mirrored icon catalog/icons/${relIcon}`,
+				);
+			}
+		}
+	}
+}
+
 if (failures.length > 0) {
 	console.error(failures.join("\n"));
 	process.exit(1);
 }
 console.log(
-	`web build OK (${requiredPages.length} pages + ${requiredAgentFiles.length} agent files + AASA)`,
+	`web build OK (${requiredPages.length} pages + ${requiredAgentFiles.length} agent files + AASA + MCP catalog)`,
 );

@@ -33,8 +33,8 @@ jobs:
       - name: Build and verify output
         env:
           PUBLIC_APP_STORE_ID: ${{ vars.PUBLIC_APP_STORE_ID }}
-          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
-          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || vars.APPLE_TEAM_ID }}
+          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID || vars.IOS_BUNDLE_ID }}
           SITE_URL: ${{ vars.SITE_URL }}
         run: npm test
 

@@ -9,7 +9,9 @@
 		"build": "astro build",
 		"preview": "astro preview",
 		"typecheck": "astro check",
-		"test": "astro build && node scripts/check-build.mjs"
+		"catalog:sync": "node scripts/sync-mcp-catalog.mjs",
+		"catalog:build": "node scripts/sync-mcp-catalog.mjs --curated-only",
+		"test": "node --test scripts/test-mcp-catalog.mjs && astro build && node scripts/check-build.mjs"
 	},
 	"dependencies": {
 		"astro": "^7.4.12"

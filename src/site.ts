@@ -1,6 +1,6 @@
 // Build-time settings. `PUBLIC_*` values end up in the HTML; the rest are only
 // read while building (e.g. the apple-app-site-association file).
-export const CONTACT_EMAIL = "hello@korgi.si";
+export const CONTACT_EMAIL = "sup@korgi.si";
 export const GITHUB_ORG_URL = "https://github.com/korgisi";
 export const GITHUB_SERVER_URL = "https://github.com/korgisi/korgi";
 export const GITHUB_RELAY_URL = "https://github.com/korgisi/push-relay";

@@ -3,13 +3,17 @@
 // enriches them with GitHub stars and reachability/OAuth probes, merges
 // curated overrides from data/mcp-curated.json, and writes public/catalog/mcps.json.
 
+import { lookup } from "node:dns/promises";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { isIP } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
 	buildCatalog,
 	extractGitHubRepo,
+	isValidRemoteUrl,
 	mapRegistryServer,
+	sortCatalogServers,
 	validateCatalogDocument,
 } from "./lib/mcp-catalog.mjs";
 
@@ -25,11 +29,116 @@ const MAX_REGISTRY_PAGES = 40;
 const PROBE_TIMEOUT_MS = 5000;
 const PROBE_CONCURRENCY = 8;
 const MAX_ICON_BYTES = 256 * 1024;
+const MAX_REDIRECT_HOPS = 5;
 
 const args = new Set(process.argv.slice(2));
 const curatedOnly = args.has("--curated-only");
 const skipProbes = args.has("--skip-probes");
 const skipIcons = args.has("--skip-icons");
+
+function isPrivateOrReservedIp(ip) {
+	const normalized = ip.trim().toLowerCase();
+	const ipVersion = isIP(normalized);
+	if (ipVersion === 4) {
+		const [a, b] = normalized.split(".").map(Number);
+		if (
+			a === 0 ||
+			a === 10 ||
+			a === 127 ||
+			(a === 100 && b >= 64 && b <= 127) ||
+			(a === 169 && b === 254) ||
+			(a === 172 && b >= 16 && b <= 31) ||
+			(a === 192 && b === 168) ||
+			a >= 224
+		) {
+			return true;
+		}
+		return false;
+	}
+	if (ipVersion === 6) {
+		if (normalized.startsWith("::ffff:")) {
+			return isPrivateOrReservedIp(normalized.slice("::ffff:".length));
+		}
+		return (
+			normalized === "::" ||
+			normalized === "::1" ||
+			normalized.startsWith("fc") ||
+			normalized.startsWith("fd") ||
+			normalized.startsWith("fe8") ||
+			normalized.startsWith("fe9") ||
+			normalized.startsWith("fea") ||
+			normalized.startsWith("feb") ||
+			normalized.startsWith("ff")
+		);
+	}
+	return true;
+}
+
+async function assertPublicHttpsDestination(rawUrl) {
+	if (!isValidRemoteUrl(rawUrl)) {
+		throw new Error(`Rejected non-public or non-HTTPS URL: ${rawUrl}`);
+	}
+	const parsed = new URL(rawUrl);
+	const records = await lookup(parsed.hostname, { all: true });
+	if (!Array.isArray(records) || records.length === 0) {
+		throw new Error(`DNS lookup returned no records for ${parsed.hostname}`);
+	}
+	for (const record of records) {
+		if (isPrivateOrReservedIp(record.address)) {
+			throw new Error(
+				`Blocked private/reserved destination ${record.address} for ${parsed.hostname}`,
+			);
+		}
+	}
+}
+
+/**
+ * Fetch a registry-controlled URL with per-hop HTTPS + resolved-IP SSRF checks.
+ */
+async function safeFetch(url, options = {}, { timeoutMs = 5000 } = {}) {
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), timeoutMs);
+	let currentUrl = url;
+	let method = options.method ?? "GET";
+	let body = options.body;
+
+	try {
+		for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
+			await assertPublicHttpsDestination(currentUrl);
+			const response = await fetch(currentUrl, {
+				...options,
+				method,
+				body,
+				redirect: "manual",
+				signal: controller.signal,
+			});
+
+			if (
+				response.status >= 300 &&
+				response.status < 400 &&
+				response.headers.get("location")
+			) {
+				const location = response.headers.get("location");
+				await response.body?.cancel();
+				if (hop === MAX_REDIRECT_HOPS) {
+					throw new Error("Too many redirects");
+				}
+				currentUrl = new URL(location, currentUrl).toString();
+				if (response.status === 303) {
+					method = "GET";
+					body = undefined;
+				}
+				continue;
+			}
+
+			return { response, controller, cleanup: () => clearTimeout(timer) };
+		}
+		throw new Error("Too many redirects");
+	} catch (error) {
+		clearTimeout(timer);
+		throw error;
+	}
+}
 
 async function fetchJson(url, { headers = {}, timeoutMs = 10_000 } = {}) {
 	const controller = new AbortController();
@@ -113,31 +222,39 @@ async function probeEndpoint(url) {
 		return { reachable: true, oauthDetected: false };
 	}
 
-	const controller = new AbortController();
-	const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+	let handle;
 	try {
-		const response = await fetch(url, {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				Accept: "application/json, text/event-stream",
-				"User-Agent": "korgi-mcp-catalog-sync/1.0",
-			},
-			body: JSON.stringify({
-				jsonrpc: "2.0",
-				id: 1,
-				method: "initialize",
-				params: {
-					protocolVersion: "2025-03-26",
-					capabilities: {},
-					clientInfo: { name: "KorgiCatalogSync", version: "1.0.0" },
+		handle = await safeFetch(
+			url,
+			{
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Accept: "application/json, text/event-stream",
+					"User-Agent": "korgi-mcp-catalog-sync/1.0",
 				},
-			}),
-			signal: controller.signal,
-		});
+				body: JSON.stringify({
+					jsonrpc: "2.0",
+					id: 1,
+					method: "initialize",
+					params: {
+						protocolVersion: "2025-03-26",
+						capabilities: {},
+						clientInfo: { name: "KorgiCatalogSync", version: "1.0.0" },
+					},
+				}),
+			},
+			{ timeoutMs: PROBE_TIMEOUT_MS },
+		);
+		const { response } = handle;
+		const status = response.status;
+		const wwwAuth = response.headers.get("www-authenticate") ?? "";
+		// Cancel unread body (e.g. open SSE streams) before clearing the deadline.
+		await response.body?.cancel();
+		handle.cleanup();
+		handle = undefined;
 
-		if (response.status === 401 || response.status === 403) {
-			const wwwAuth = response.headers.get("www-authenticate") ?? "";
+		if (status === 401 || status === 403) {
 			if (/resource_metadata=|bearer/i.test(wwwAuth)) {
 				const prmDetected = await checkProtectedResourceMetadata(url, wwwAuth);
 				if (prmDetected) {
@@ -149,13 +266,17 @@ async function probeEndpoint(url) {
 
 		// 2xx or 400/405/406/415/422 still indicates a live endpoint.
 		const reachable =
-			(response.status >= 200 && response.status < 300) ||
-			[400, 405, 406, 415, 422].includes(response.status);
+			(status >= 200 && status < 300) ||
+			[400, 405, 406, 415, 422].includes(status);
 		return { reachable, oauthDetected: false };
 	} catch {
 		return { reachable: false, oauthDetected: false };
 	} finally {
-		clearTimeout(timer);
+		if (handle) {
+			await handle.response.body?.cancel().catch(() => {});
+			handle.controller.abort();
+			handle.cleanup();
+		}
 	}
 }
 
@@ -176,8 +297,23 @@ async function checkProtectedResourceMetadata(serverUrl, wwwAuthHeader) {
 	}
 
 	for (const candidate of candidates) {
+		let handle;
 		try {
-			const data = await fetchJson(candidate, { timeoutMs: 4000 });
+			handle = await safeFetch(
+				candidate,
+				{
+					headers: {
+						Accept: "application/json",
+						"User-Agent": "korgi-mcp-catalog-sync/1.0",
+					},
+				},
+				{ timeoutMs: 4000 },
+			);
+			if (!handle.response.ok) {
+				await handle.response.body?.cancel();
+				continue;
+			}
+			const data = await handle.response.json();
 			if (
 				data &&
 				typeof data === "object" &&
@@ -188,6 +324,8 @@ async function checkProtectedResourceMetadata(serverUrl, wwwAuthHeader) {
 			}
 		} catch {
 			// Try next candidate
+		} finally {
+			handle?.cleanup();
 		}
 	}
 	return false;
@@ -200,31 +338,72 @@ function safeIconFilename(serverId, mimeType) {
 			: mimeType === "image/jpeg"
 				? "jpg"
 				: "png";
-	const slug = serverId.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+	const slug = serverId
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-|-$/g, "");
 	return `${slug}.${ext}`;
+}
+
+async function readBodyWithByteLimit(response, maxBytes) {
+	const contentLength = Number(response.headers.get("content-length") ?? "0");
+	if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+		await response.body?.cancel();
+		return null;
+	}
+	if (!response.body) return null;
+
+	const reader = response.body.getReader();
+	const chunks = [];
+	let totalBytes = 0;
+
+	while (true) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		totalBytes += value.byteLength;
+		if (totalBytes > maxBytes) {
+			await reader.cancel();
+			return null;
+		}
+		chunks.push(value);
+	}
+
+	if (totalBytes === 0) return null;
+	const combined = new Uint8Array(totalBytes);
+	let offset = 0;
+	for (const chunk of chunks) {
+		combined.set(chunk, offset);
+		offset += chunk.byteLength;
+	}
+	return combined;
 }
 
 async function mirrorIcon(server) {
 	if (!server.iconUrl || server.iconUrl.startsWith(PUBLIC_ICONS_BASE)) {
 		return server.iconUrl;
 	}
-	const controller = new AbortController();
-	const timer = setTimeout(() => controller.abort(), 5000);
+	let handle;
 	try {
-		const response = await fetch(server.iconUrl, {
-			headers: { "User-Agent": "korgi-mcp-catalog-sync/1.0" },
-			signal: controller.signal,
-		});
-		if (!response.ok) return null;
+		handle = await safeFetch(
+			server.iconUrl,
+			{ headers: { "User-Agent": "korgi-mcp-catalog-sync/1.0" } },
+			{ timeoutMs: 5000 },
+		);
+		const { response } = handle;
+		if (!response.ok) {
+			await response.body?.cancel();
+			return null;
+		}
 		const contentType = (response.headers.get("content-type") ?? "")
 			.split(";")[0]
 			.trim()
 			.toLowerCase();
 		if (!["image/png", "image/jpeg", "image/webp"].includes(contentType)) {
+			await response.body?.cancel();
 			return null;
 		}
-		const buffer = new Uint8Array(await response.arrayBuffer());
-		if (buffer.length === 0 || buffer.length > MAX_ICON_BYTES) {
+		const buffer = await readBodyWithByteLimit(response, MAX_ICON_BYTES);
+		if (!buffer) {
 			return null;
 		}
 		mkdirSync(ICONS_DIR, { recursive: true });
@@ -234,7 +413,7 @@ async function mirrorIcon(server) {
 	} catch {
 		return null;
 	} finally {
-		clearTimeout(timer);
+		handle?.cleanup();
 	}
 }
 
@@ -291,6 +470,7 @@ async function main() {
 				server.stars = stars;
 			}
 		});
+		catalog.servers = sortCatalogServers(catalog.servers, curatedData);
 
 		if (!skipIcons) {
 			await runWithConcurrency(catalog.servers, 6, async (server) => {
@@ -303,7 +483,7 @@ async function main() {
 
 	const errors = validateCatalogDocument(catalog);
 	if (errors.length > 0) {
-		console.error("Catalog validation failed:\n" + errors.join("\n"));
+		console.error(`Catalog validation failed:\n${errors.join("\n")}`);
 		process.exit(1);
 	}
 

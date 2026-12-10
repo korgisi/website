@@ -8,6 +8,7 @@ import {
 	isValidRemoteUrl,
 	mapRegistryServer,
 	normalizeRemoteUrl,
+	sortCatalogServers,
 	validateCatalogDocument,
 } from "./lib/mcp-catalog.mjs";
 
@@ -196,6 +197,98 @@ test("buildCatalog deduplicates by normalized URL, merges curated overrides, and
 	assert.equal(catalog.servers[0].stars, 950);
 	assert.equal(catalog.servers[1].id, "com.example/popular");
 	assert.deepEqual(validateCatalogDocument(catalog), []);
+});
+
+test("buildCatalog preserves higher-scored registry entry when curated id changes URL", () => {
+	const curatedData = {
+		categories: DEFAULT_CATEGORIES,
+		servers: [
+			{
+				id: "com.acme/old",
+				name: "Acme Moved",
+				description: "Curated server moved to a new URL",
+				publisher: "Acme",
+				verified: true,
+				featured: false,
+				category: "development",
+				url: "https://new.acme.com/mcp",
+				authType: "oauth",
+				headers: [],
+			},
+		],
+	};
+
+	const registryEntries = [
+		{
+			id: "com.acme/old",
+			name: "Acme Old",
+			description: "Lower-scored entry at shared URL",
+			publisher: "Acme",
+			verified: false,
+			featured: false,
+			category: "development",
+			iconUrl: null,
+			websiteUrl: null,
+			repositoryUrl: null,
+			stars: 10,
+			transport: "streamable_http",
+			url: "https://shared.example.com/mcp",
+			urlVariables: {},
+			authType: "none",
+			headers: [],
+			source: "registry",
+		},
+		{
+			id: "com.winner/shared",
+			name: "Winner",
+			description: "Higher-scored entry taking ownership of shared URL",
+			publisher: "Winner",
+			verified: true,
+			featured: false,
+			category: "development",
+			iconUrl: null,
+			websiteUrl: null,
+			repositoryUrl: null,
+			stars: 500,
+			transport: "streamable_http",
+			url: "https://shared.example.com/mcp",
+			urlVariables: {},
+			authType: "oauth",
+			headers: [],
+			source: "registry",
+		},
+	];
+
+	const catalog = buildCatalog({
+		curatedData,
+		registryEntries,
+		generatedAt: "2026-12-10T00:00:00Z",
+	});
+	const ids = catalog.servers.map((s) => s.id);
+	assert.ok(ids.includes("com.winner/shared"));
+	assert.ok(ids.includes("com.acme/old"));
+});
+
+test("sortCatalogServers reorders entries after star enrichment while preserving featuredOrder", () => {
+	const curatedData = {
+		servers: [
+			{ id: "a", featuredOrder: 2 },
+			{ id: "b", featuredOrder: 1 },
+		],
+	};
+	const sorted = sortCatalogServers(
+		[
+			{ id: "a", name: "Alpha", featured: true, verified: true, stars: 5000 },
+			{ id: "b", name: "Beta", featured: true, verified: true, stars: 10 },
+			{ id: "c", name: "Alpha NonFeatured", featured: false, verified: true, stars: 10 },
+			{ id: "d", name: "Zeta Popular", featured: false, verified: true, stars: 900 },
+		],
+		curatedData,
+	);
+	assert.deepEqual(
+		sorted.map((s) => s.id),
+		["b", "a", "d", "c"],
+	);
 });
 
 test("extractGitHubRepo parses standard GitHub URLs", () => {

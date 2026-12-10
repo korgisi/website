@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   sync:
@@ -30,7 +31,9 @@ jobs:
       - name: Validate catalog and site build
         run: npm test
 
-      - name: Commit updated catalog
+      - name: Commit updated catalog and trigger deploy
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if git diff --quiet -- public/catalog; then
             echo "No catalog changes to commit."
@@ -41,3 +44,4 @@ jobs:
           git add public/catalog
           git commit -m "chore(catalog): sync MCP marketplace catalog"
           git push
+          gh workflow run deploy.yml --ref main

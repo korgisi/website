@@ -533,6 +533,32 @@ function qualityScore(entry) {
 }
 
 /**
+ * Sort catalog servers deterministically: featured (by curated featuredOrder),
+ * then verified, then GitHub stars descending, then name ascending.
+ */
+export function sortCatalogServers(servers, curatedData = null) {
+	const featuredOrders = new Map();
+	for (const rawCurated of curatedData?.servers ?? []) {
+		if (rawCurated?.id && typeof rawCurated.featuredOrder === "number") {
+			featuredOrders.set(rawCurated.id, rawCurated.featuredOrder);
+		}
+	}
+	return [...servers].sort((a, b) => {
+		if (a.featured !== b.featured) return a.featured ? -1 : 1;
+		if (a.featured && b.featured) {
+			const orderA = featuredOrders.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+			const orderB = featuredOrders.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+			if (orderA !== orderB) return orderA - orderB;
+		}
+		if (a.verified !== b.verified) return a.verified ? -1 : 1;
+		const starsA = a.stars ?? -1;
+		const starsB = b.stars ?? -1;
+		if (starsA !== starsB) return starsB - starsA;
+		return a.name.localeCompare(b.name, "en");
+	});
+}
+
+/**
  * Deduplicate registry entries by normalized remote URL, merge curated overrides,
  * and sort deterministically.
  */
@@ -556,30 +582,32 @@ export function buildCatalog({
 		const normUrl = normalizeRemoteUrl(entry.url);
 		const existing = byUrl.get(normUrl);
 		if (!existing || qualityScore(entry) > qualityScore(existing)) {
+			if (existing && byId.get(existing.id) === existing) {
+				byId.delete(existing.id);
+			}
 			byUrl.set(normUrl, entry);
 			byId.set(entry.id, entry);
 		}
 	}
 
 	// 2. Overlay curated entries (matching by id or normalized URL).
-	const featuredOrders = new Map();
 	const curatedServers = Array.isArray(curatedData?.servers)
 		? curatedData.servers
 		: [];
 
 	for (const rawCurated of curatedServers) {
 		const curated = normalizeCuratedEntry(rawCurated, validCategoryIds);
-		if (curated.featuredOrder !== null) {
-			featuredOrders.set(curated.id, curated.featuredOrder);
-		}
 		const normUrl = normalizeRemoteUrl(curated.url);
 		const existingByUrl = byUrl.get(normUrl);
 		const existingById = byId.get(curated.id);
 		const matched = existingById ?? existingByUrl;
 
-		// Remove stale URL key if ID matched a different URL.
-		if (existingById && normalizeRemoteUrl(existingById.url) !== normUrl) {
-			byUrl.delete(normalizeRemoteUrl(existingById.url));
+		// Remove stale URL key only if `existingById` still owns it.
+		if (existingById) {
+			const oldNormUrl = normalizeRemoteUrl(existingById.url);
+			if (oldNormUrl !== normUrl && byUrl.get(oldNormUrl) === existingById) {
+				byUrl.delete(oldNormUrl);
+			}
 		}
 
 		const merged = {
@@ -610,23 +638,14 @@ export function buildCatalog({
 			source: "curated",
 		};
 
+		if (existingByUrl && byId.get(existingByUrl.id) === existingByUrl) {
+			byId.delete(existingByUrl.id);
+		}
 		byUrl.set(normUrl, merged);
 		byId.set(merged.id, merged);
 	}
 
-	const servers = Array.from(byUrl.values()).sort((a, b) => {
-		if (a.featured !== b.featured) return a.featured ? -1 : 1;
-		if (a.featured && b.featured) {
-			const orderA = featuredOrders.get(a.id) ?? Number.MAX_SAFE_INTEGER;
-			const orderB = featuredOrders.get(b.id) ?? Number.MAX_SAFE_INTEGER;
-			if (orderA !== orderB) return orderA - orderB;
-		}
-		if (a.verified !== b.verified) return a.verified ? -1 : 1;
-		const starsA = a.stars ?? -1;
-		const starsB = b.stars ?? -1;
-		if (starsA !== starsB) return starsB - starsA;
-		return a.name.localeCompare(b.name, "en");
-	});
+	const servers = sortCatalogServers(byUrl.values(), curatedData);
 
 	return {
 		schemaVersion: SCHEMA_VERSION,

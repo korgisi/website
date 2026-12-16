@@ -41,4 +41,4 @@ We may update these Terms from time to time and will update the effective date a
 
 ## 8. Contact
 
-Questions about these Terms: [hello@korgi.si](mailto:hello@korgi.si).
+Questions about these Terms: [sup@korgi.si](mailto:sup@korgi.si).

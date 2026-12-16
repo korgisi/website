@@ -38,11 +38,11 @@ This website is a static site hosted on Netlify. It has no user accounts, no log
 
 ## 5. Emails you send us
 
-If you email [hello@korgi.si](mailto:hello@korgi.si) for support or security reports, we use your email address and message only to respond to your request.
+If you email [sup@korgi.si](mailto:sup@korgi.si) for support or security reports, we use your email address and message only to respond to your request.
 
 ## 6. Your rights
 
-Because we do not store user accounts or chat data, there is no hosted account to delete — uninstalling the app and deleting your own database removes all of your data immediately. For any emails or privacy inquiries you have sent us, you may request access or deletion under applicable data protection laws (including UK GDPR and EU GDPR) by emailing [hello@korgi.si](mailto:hello@korgi.si).
+Because we do not store user accounts or chat data, there is no hosted account to delete — uninstalling the app and deleting your own database removes all of your data immediately. For any emails or privacy inquiries you have sent us, you may request access or deletion under applicable data protection laws (including UK GDPR and EU GDPR) by emailing [sup@korgi.si](mailto:sup@korgi.si).
 
 ## 7. Children
 
@@ -54,4 +54,4 @@ We may update this policy as Korgi evolves. Material changes will be reflected b
 
 ## 9. Contact
 
-Privacy questions or requests: [hello@korgi.si](mailto:hello@korgi.si).
+Privacy questions or requests: [sup@korgi.si](mailto:sup@korgi.si).

@@ -5,7 +5,7 @@ export const GITHUB_ORG_URL = "https://github.com/korgisi";
 export const GITHUB_SERVER_URL = "https://github.com/korgisi/korgi";
 export const GITHUB_RELAY_URL = "https://github.com/korgisi/push-relay";
 
-export const APP_STORE_ID = import.meta.env.PUBLIC_APP_STORE_ID || "";
+export const APP_STORE_ID = import.meta.env.PUBLIC_APP_STORE_ID || "6848241272";
 export const APP_STORE_URL = APP_STORE_ID
 	? `https://apps.apple.com/app/id${APP_STORE_ID}`
 	: "https://apps.apple.com/";

@@ -147,6 +147,11 @@ PUSH_RELAY_SECRET=$(openssl rand -hex 32)`;
 							<td>BYOK key used for all model requests</td>
 						</tr>
 						<tr>
+							<td><code>OPENROUTER_ATTRIBUTION_ENABLED</code></td>
+							<td>Optional</td>
+							<td>Send Korgi attribution headers to OpenRouter (default <code>true</code>; set <code>false</code> to opt out)</td>
+						</tr>
+						<tr>
 							<td><code>SECRET_KEY</code></td>
 							<td>Yes</td>
 							<td>32+ char key encrypting MCP headers &amp; OAuth tokens at rest</td>

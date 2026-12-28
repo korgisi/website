@@ -10,6 +10,9 @@ export const APP_STORE_URL = APP_STORE_ID
 	? `https://apps.apple.com/app/id${APP_STORE_ID}`
 	: "https://apps.apple.com/";
 
+export const GA_MEASUREMENT_ID =
+	import.meta.env.PUBLIC_GA_MEASUREMENT_ID ?? "G-BC48ZJ4GP8";
+
 export const APPLE_TEAM_ID = import.meta.env.APPLE_TEAM_ID || "TEAMID";
 export const IOS_BUNDLE_ID = import.meta.env.IOS_BUNDLE_ID || "si.korgi.app";
 

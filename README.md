@@ -29,7 +29,8 @@ Build-time environment variables (set as GitHub Actions repository variables for
 
 | Variable | Used for | Default |
 |---|---|---|
-| `PUBLIC_APP_STORE_ID` | App Store link and `apple-itunes-app` smart banner | none: generic App Store link, no banner |
+| `PUBLIC_APP_STORE_ID` | App Store link and `apple-itunes-app` smart banner | `6848241272` |
+| `PUBLIC_GA_MEASUREMENT_ID` | Google Analytics 4 measurement ID (set empty to disable) | `G-BC48ZJ4GP8` |
 | `APPLE_TEAM_ID` | `appIDs` in `apple-app-site-association` | `TEAMID` |
 | `IOS_BUNDLE_ID` | `appIDs` in `apple-app-site-association` | `si.korgi.app` |
 | `SITE_URL` | canonical and hreflang URLs | `https://korgi.si` |

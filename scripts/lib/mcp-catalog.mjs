@@ -583,6 +583,82 @@ export function sortCatalogServers(servers, curatedData = null) {
 }
 
 /**
+ * Index previously published catalog servers by ID and normalized URL so sync
+ * runs can preserve entries across transient probe failures.
+ */
+export function indexCatalogServers(doc) {
+	const byId = new Map();
+	const byUrl = new Map();
+	for (const server of doc?.servers ?? []) {
+		if (!server || typeof server !== "object") continue;
+		if (typeof server.id === "string" && server.id) {
+			byId.set(server.id, server);
+		}
+		if (typeof server.url === "string" && isValidRemoteUrl(server.url)) {
+			byUrl.set(normalizeRemoteUrl(server.url), server);
+		}
+	}
+	return { byId, byUrl };
+}
+
+/**
+ * Determine whether a probed registry entry should be kept, enriched with
+ * OAuth authType, or preserved from the previous catalog on transient failure.
+ */
+export function resolveProbedRegistryEntry(entry, probe, previousIndex = null) {
+	if (!entry) return null;
+	if (probe?.reachable) {
+		if (probe.oauthDetected && entry.authType === "none") {
+			return { ...entry, authType: "oauth" };
+		}
+		return entry;
+	}
+	if (!probe?.transient || !previousIndex) {
+		return null;
+	}
+	const previous =
+		previousIndex.byId?.get(entry.id) ??
+		previousIndex.byUrl?.get(normalizeRemoteUrl(entry.url));
+	if (!previous) return null;
+
+	const preservedAuthType =
+		entry.authType === "none" && VALID_AUTH_TYPES.has(previous.authType)
+			? previous.authType
+			: entry.authType;
+	return {
+		...entry,
+		authType: preservedAuthType,
+		stars: entry.stars ?? previous.stars ?? null,
+	};
+}
+
+/**
+ * Check whether an RFC 9728 Protected Resource Metadata document applies to
+ * the given MCP server URL and advertises at least one authorization server.
+ */
+export function matchesProtectedResourceMetadata(data, serverUrl) {
+	if (!data || typeof data !== "object") return false;
+	const authServers = data.authorization_servers;
+	if (
+		!Array.isArray(authServers) ||
+		!authServers.some((item) => typeof item === "string" && item.trim())
+	) {
+		return false;
+	}
+	if (typeof data.resource === "string" && data.resource.trim()) {
+		const normResource = normalizeRemoteUrl(data.resource);
+		const normServer = normalizeRemoteUrl(serverUrl);
+		const resourcePrefix = normResource.endsWith("/")
+			? normResource
+			: `${normResource}/`;
+		if (normResource !== normServer && !normServer.startsWith(resourcePrefix)) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
  * Deduplicate registry entries by normalized remote URL, merge curated overrides,
  * and sort deterministically.
  */

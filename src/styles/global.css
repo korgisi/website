@@ -211,8 +211,8 @@ h1 em {
 }
 
 .hero-inner {
-	padding-top: 5.5rem;
-	padding-bottom: 5.5rem;
+	padding-top: 4.5rem;
+	padding-bottom: 3rem;
 	max-width: 50rem;
 }
 
@@ -608,4 +608,342 @@ h1 em {
 
 .site-footer p {
 	margin: 0;
+}
+
+/* ---------- Hero Device Stage ---------- */
+
+.hero-stage-wrap {
+	padding-bottom: 4.5rem;
+}
+
+.hero-stage {
+	position: relative;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	padding: 2.75rem 2rem 0;
+	border-radius: 1.5rem;
+	overflow: hidden;
+	border: 1px solid color-mix(in oklch, var(--primary) 30%, var(--border));
+	background:
+		radial-gradient(640px 420px at 78% 15%, oklch(0.88 0.14 75 / 0.28), transparent 70%),
+		radial-gradient(rgba(255, 255, 255, 0.22) 1.5px, transparent 1.5px),
+		linear-gradient(165deg, #e66237 0%, #c9441c 100%);
+	background-size: auto, 22px 22px, auto;
+	box-shadow: 0 24px 60px -18px oklch(0.2 0.05 34 / 0.28);
+}
+
+.device-ipad {
+	position: relative;
+	width: min(100%, 44rem);
+	aspect-ratio: 3 / 4;
+	max-height: 34rem;
+	padding: 12px 12px 0;
+	border-radius: 1.85rem 1.85rem 0 0;
+	background: #1b1517;
+	border: 2px solid #120e0f;
+	border-bottom: 0;
+	box-shadow: 0 24px 56px rgba(18, 10, 8, 0.42);
+	transform: translateX(-3.2rem);
+}
+
+.device-ipad .device-screen {
+	width: 100%;
+	height: 100%;
+	border-radius: 1.25rem 1.25rem 0 0;
+	overflow: hidden;
+	background: #faf7f2;
+}
+
+.device-ipad .device-screen img {
+	width: 100%;
+	height: auto;
+	display: block;
+}
+
+.device-iphone {
+	position: relative;
+	padding: 10px;
+	border-radius: 2.65rem;
+	background: #1b1517;
+	border: 2px solid #120e0f;
+	box-shadow: 0 28px 64px rgba(18, 10, 8, 0.45);
+}
+
+.device-iphone .device-screen {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	border-radius: 2.1rem;
+	overflow: hidden;
+	background: #faf7f2;
+}
+
+.device-iphone .device-screen img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: top center;
+	display: block;
+}
+
+.device-island {
+	position: absolute;
+	top: 10px;
+	left: 50%;
+	transform: translateX(-50%);
+	width: 26%;
+	height: 18px;
+	border-radius: 999px;
+	background: #0d0b0c;
+	z-index: 3;
+	pointer-events: none;
+}
+
+.device-iphone-hero {
+	position: absolute;
+	right: clamp(1rem, 4.5vw, 3.75rem);
+	bottom: -2.25rem;
+	width: clamp(12.5rem, 23vw, 16.5rem);
+	aspect-ratio: 921 / 2000;
+	z-index: 2;
+}
+
+/* ---------- Interactive Feature Showcase ---------- */
+
+.section-head-center {
+	text-align: center;
+	max-width: 44rem;
+	margin: 0 auto 2.75rem;
+}
+
+.section-kicker {
+	display: inline-block;
+	margin: 0 0 0.75rem;
+	font-family: var(--font-logo);
+	font-size: 0.68rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--primary);
+}
+
+.showcase {
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+	gap: 2.5rem;
+	align-items: center;
+}
+
+.showcase-tabs {
+	display: flex;
+	flex-direction: column;
+	gap: 0.65rem;
+}
+
+.showcase-tab {
+	appearance: none;
+	text-align: left;
+	width: 100%;
+	padding: 1.05rem 1.25rem;
+	border-radius: calc(var(--radius) + 4px);
+	border: 1px solid var(--border);
+	background: var(--card);
+	color: var(--card-foreground);
+	font-family: var(--font-sans);
+	cursor: pointer;
+	transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease, background 0.16s ease;
+}
+
+.showcase-tab:hover {
+	border-color: color-mix(in oklch, var(--primary) 55%, var(--border));
+	transform: translateX(2px);
+}
+
+.showcase-tab.is-active {
+	border-color: var(--primary);
+	background: color-mix(in oklch, var(--primary) 8%, var(--card));
+	box-shadow: var(--shadow-sm);
+}
+
+.showcase-tag {
+	display: inline-block;
+	margin-bottom: 0.35rem;
+	padding: 0.18rem 0.55rem;
+	border-radius: 999px;
+	background: var(--secondary);
+	color: var(--secondary-foreground);
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+}
+
+.showcase-tab.is-active .showcase-tag {
+	background: var(--primary);
+	color: var(--primary-foreground);
+}
+
+.showcase-tab h3 {
+	margin: 0 0 0.3rem;
+	font-size: 1.02rem;
+	font-weight: 700;
+	color: var(--foreground);
+}
+
+.showcase-tab p {
+	margin: 0;
+	font-size: 0.88rem;
+	line-height: 1.5;
+	color: var(--muted-foreground);
+}
+
+.showcase-stage {
+	position: sticky;
+	top: 5.5rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 2.5rem 1.75rem;
+	border-radius: 1.5rem;
+	border: 1px solid color-mix(in oklch, var(--primary) 30%, var(--border));
+	background:
+		radial-gradient(420px 320px at 50% 15%, oklch(0.88 0.14 75 / 0.28), transparent 72%),
+		radial-gradient(rgba(255, 255, 255, 0.22) 1.5px, transparent 1.5px),
+		linear-gradient(175deg, #e66237 0%, #cc461d 100%);
+	background-size: auto, 20px 20px, auto;
+	box-shadow: var(--shadow-md);
+}
+
+.device-iphone-stage {
+	width: min(100%, 19.5rem);
+	aspect-ratio: 921 / 2000;
+}
+
+.showcase-panel {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.22s ease;
+}
+
+.showcase-panel.is-active {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+/* ---------- Bento Highlight Grid ---------- */
+
+.bento-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1.25rem;
+}
+
+.bento-card {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 1.25rem;
+	overflow: hidden;
+	padding-bottom: 0;
+}
+
+.bento-card-stack {
+	padding-bottom: 1.5rem;
+}
+
+.bento-copy h3 {
+	margin: 0.25rem 0 0.45rem;
+	font-size: 1.12rem;
+	font-weight: 700;
+}
+
+.bento-copy p {
+	font-size: 0.9rem;
+	line-height: 1.55;
+}
+
+.bento-copy code,
+.stack-list code {
+	padding: 0.1rem 0.32rem;
+	border-radius: 0.3rem;
+	background: var(--muted);
+	color: var(--foreground);
+	font-size: 0.88em;
+}
+
+.bento-preview {
+	margin: 0 -0.25rem;
+	height: 17.5rem;
+	border-radius: 1.25rem 1.25rem 0 0;
+	border: 6px solid #1b1517;
+	border-bottom: 0;
+	overflow: hidden;
+	background: #faf7f2;
+	box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.08);
+}
+
+.bento-preview img {
+	width: 100%;
+	height: auto;
+	display: block;
+	margin-top: -1.6rem;
+}
+
+.stack-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.stack-list li {
+	display: flex;
+	flex-direction: column;
+	gap: 0.12rem;
+	padding: 0.7rem 0.85rem;
+	border-radius: var(--radius);
+	background: var(--muted);
+	border: 1px solid var(--border);
+}
+
+.stack-list strong {
+	font-size: 0.9rem;
+	color: var(--foreground);
+}
+
+.stack-list span {
+	font-size: 0.82rem;
+	color: var(--muted-foreground);
+}
+
+@media (max-width: 960px) {
+	.device-ipad {
+		transform: none;
+		max-height: 26rem;
+	}
+
+	.device-iphone-hero {
+		display: none;
+	}
+
+	.showcase {
+		grid-template-columns: 1fr;
+	}
+
+	.showcase-stage {
+		position: static;
+		order: -1;
+		padding: 1.75rem 1.25rem;
+	}
+
+	.device-iphone-stage {
+		width: min(100%, 17.5rem);
+	}
+
+	.bento-grid {
+		grid-template-columns: 1fr;
+	}
 }

@@ -469,7 +469,8 @@ docker compose up -d`;
 
 		function setStep(nextIndex: number, progress?: number) {
 			const clamped = Math.max(0, Math.min(count - 1, nextIndex));
-			if (viewport && clamped !== activeIndex) {
+			const changed = clamped !== activeIndex;
+			if (viewport && changed) {
 				viewport.dataset.dir = clamped > activeIndex ? "down" : "up";
 			}
 			activeIndex = clamped;
@@ -516,6 +517,14 @@ docker compose up -d`;
 					panel.classList.toggle("is-past", isPast);
 				}
 			}
+
+			if (changed && !desktopQuery.matches) {
+				tabs[clamped]?.scrollIntoView({
+					behavior: "smooth",
+					inline: "center",
+					block: "nearest",
+				});
+			}
 		}
 
 		function scrollToStep(index: number) {
@@ -543,6 +552,39 @@ docker compose up -d`;
 		}
 		prevBtn?.addEventListener("click", () => scrollToStep(activeIndex - 1));
 		nextBtn?.addEventListener("click", () => scrollToStep(activeIndex + 1));
+
+		let touchStartX = 0;
+		let touchStartY = 0;
+		let trackingSwipe = false;
+
+		viewport?.addEventListener(
+			"touchstart",
+			(event) => {
+				if (desktopQuery.matches || event.touches.length !== 1) return;
+				const target = event.target as HTMLElement | null;
+				if (target?.closest(".showcase-rail")) return;
+				touchStartX = event.touches[0].clientX;
+				touchStartY = event.touches[0].clientY;
+				trackingSwipe = true;
+			},
+			{ passive: true },
+		);
+
+		viewport?.addEventListener(
+			"touchend",
+			(event) => {
+				if (!trackingSwipe || desktopQuery.matches) return;
+				trackingSwipe = false;
+				const touch = event.changedTouches[0];
+				if (!touch) return;
+				const dx = touch.clientX - touchStartX;
+				const dy = touch.clientY - touchStartY;
+				if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+					scrollToStep(dx < 0 ? activeIndex + 1 : activeIndex - 1);
+				}
+			},
+			{ passive: true },
+		);
 
 		let rafPending = false;
 		function syncToScroll() {

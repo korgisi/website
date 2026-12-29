@@ -1256,6 +1256,19 @@ h1 em {
 	.showcase-visual {
 		order: -1;
 		padding: 0.5rem 0 1.25rem;
+		touch-action: pan-y;
+	}
+
+	.showcase-panel {
+		transform: translateX(28px) scale(0.98);
+	}
+
+	.showcase-panel.is-past {
+		transform: translateX(-28px) scale(0.98);
+	}
+
+	.showcase-panel.is-active {
+		transform: translateX(0) scale(1);
 	}
 
 	.device-iphone-studio {

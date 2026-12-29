@@ -2,7 +2,7 @@
 import "../styles/global.css";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
-import { APP_STORE_ID } from "../site";
+import { APP_STORE_ID, GA_MEASUREMENT_ID } from "../site";
 
 interface Props {
 	title: string;
@@ -43,6 +43,23 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 			rel="stylesheet"
 			href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&family=Montserrat:wght@400;500;600;700&family=Press+Start+2P&family=Ubuntu+Mono:wght@400;700&display=swap"
 		/>
+		{GA_MEASUREMENT_ID && (
+			<>
+				<script
+					is:inline
+					async
+					src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+				/>
+				<script is:inline define:vars={{ gaId: GA_MEASUREMENT_ID }}>
+					window.dataLayer = window.dataLayer || [];
+					function gtag() {
+						window.dataLayer.push(arguments);
+					}
+					gtag("js", new Date());
+					gtag("config", gaId);
+				</script>
+			</>
+		)}
 	</head>
 	<body>
 		<Header />

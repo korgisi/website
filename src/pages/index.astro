@@ -137,8 +137,8 @@ docker compose up -d`;
 				<p class="section-kicker">See Korgi in action</p>
 				<h2>Built like a native tool, not a web wrapper</h2>
 				<p class="muted">
-					Click through real iPhone screens — rich widgets, interactive agent forms,
-					pixel bots, scheduled routines, and remote MCP tools.
+					Scroll or tap through real iPhone screens — rich widgets, interactive
+					agent forms, pixel bots, scheduled routines, and remote MCP tools.
 				</p>
 			</div>
 
@@ -381,6 +381,8 @@ docker compose up -d`;
 			document.querySelectorAll<HTMLElement>("[data-showcase-panel]"),
 		);
 
+		let manualLockUntil = 0;
+
 		function activateTab(id: string) {
 			for (const tab of tabs) {
 				const active = tab.dataset.showcaseTab === id;
@@ -395,8 +397,44 @@ docker compose up -d`;
 		for (const tab of tabs) {
 			tab.addEventListener("click", () => {
 				const id = tab.dataset.showcaseTab;
-				if (id) activateTab(id);
+				if (!id) return;
+				manualLockUntil = Date.now() + 700;
+				activateTab(id);
 			});
 		}
+
+		const desktopQuery = window.matchMedia("(min-width: 961px)");
+		let rafPending = false;
+
+		function syncTabToScroll() {
+			rafPending = false;
+			if (!desktopQuery.matches || Date.now() < manualLockUntil || !tabs.length) {
+				return;
+			}
+			const anchorY = window.innerHeight * 0.42;
+			let bestTab = tabs[0];
+			let bestDist = Number.POSITIVE_INFINITY;
+			for (const tab of tabs) {
+				const rect = tab.getBoundingClientRect();
+				const centerY = rect.top + rect.height / 2;
+				const dist = Math.abs(centerY - anchorY);
+				if (dist < bestDist) {
+					bestDist = dist;
+					bestTab = tab;
+				}
+			}
+			const id = bestTab.dataset.showcaseTab;
+			if (id) activateTab(id);
+		}
+
+		window.addEventListener(
+			"scroll",
+			() => {
+				if (rafPending) return;
+				rafPending = true;
+				window.requestAnimationFrame(syncTabToScroll);
+			},
+			{ passive: true },
+		);
 	</script>
 </Base>

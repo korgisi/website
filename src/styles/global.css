@@ -731,13 +731,14 @@ h1 em {
 	display: grid;
 	grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
 	gap: 2.5rem;
-	align-items: center;
+	align-items: start;
 }
 
 .showcase-tabs {
 	display: flex;
 	flex-direction: column;
-	gap: 0.65rem;
+	gap: 1.25rem;
+	padding: 2rem 0 4rem;
 }
 
 .showcase-tab {
@@ -931,6 +932,11 @@ h1 em {
 
 	.showcase {
 		grid-template-columns: 1fr;
+	}
+
+	.showcase-tabs {
+		gap: 0.75rem;
+		padding: 0;
 	}
 
 	.showcase-stage {

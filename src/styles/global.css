@@ -716,7 +716,13 @@ h1 em {
 }
 
 .showcase-intro {
-	margin-bottom: 1rem;
+	margin-bottom: -2rem;
+	position: relative;
+	z-index: 2;
+}
+
+.showcase-intro .section-head-center {
+	margin-bottom: 0;
 }
 
 .section-head-center {
@@ -742,12 +748,11 @@ h1 em {
 
 .showcase-viewport {
 	position: sticky;
-	top: 0;
-	height: 100vh;
+	top: 3.5rem;
+	height: calc(100vh - 3.5rem);
 	display: flex;
 	align-items: center;
 	overflow: hidden;
-	padding-top: 3.5rem;
 }
 
 .showcase-grid {
@@ -1222,6 +1227,10 @@ h1 em {
 
 	.device-iphone-hero {
 		display: none;
+	}
+
+	.showcase-intro {
+		margin-bottom: 1.5rem;
 	}
 
 	.showcase-track {

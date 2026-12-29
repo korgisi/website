@@ -520,13 +520,14 @@ docker compose up -d`;
 
 		function scrollToStep(index: number) {
 			const clamped = Math.max(0, Math.min(count - 1, index));
-			if (!desktopQuery.matches || !track) {
+			if (!desktopQuery.matches || !track || !viewport) {
 				setStep(clamped);
 				return;
 			}
+			const stickyTop = Number.parseFloat(getComputedStyle(viewport).top) || 0;
 			const rect = track.getBoundingClientRect();
-			const trackTop = window.scrollY + rect.top;
-			const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
+			const trackTop = window.scrollY + rect.top - stickyTop;
+			const maxScroll = Math.max(1, track.offsetHeight - viewport.offsetHeight);
 			const targetProgress = count > 1 ? (clamped + 0.15) / count : 0;
 			const targetY =
 				clamped === 0
@@ -546,10 +547,11 @@ docker compose up -d`;
 		let rafPending = false;
 		function syncToScroll() {
 			rafPending = false;
-			if (!desktopQuery.matches || !track) return;
+			if (!desktopQuery.matches || !track || !viewport) return;
+			const stickyTop = Number.parseFloat(getComputedStyle(viewport).top) || 0;
 			const rect = track.getBoundingClientRect();
-			const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
-			const scrolled = Math.max(0, Math.min(maxScroll, -rect.top));
+			const maxScroll = Math.max(1, track.offsetHeight - viewport.offsetHeight);
+			const scrolled = Math.max(0, Math.min(maxScroll, stickyTop - rect.top));
 			const progress = scrolled / maxScroll;
 			const idx = Math.min(count - 1, Math.floor(progress * count));
 			setStep(idx, progress);

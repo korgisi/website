@@ -6,7 +6,10 @@ import { GITHUB_RELAY_URL, GITHUB_SERVER_URL } from "../site";
 const showcaseItems = [
 	{
 		id: "rich-ui",
+		num: "01",
+		shortTitle: "Native widgets & diagrams",
 		tag: "OpenUI + Mermaid",
+		pill: "Inline OpenUI + Mermaid",
 		title: "Native widgets & live diagrams",
 		body: "Beyond plain markdown: Korgi renders inline OpenUI status cards, interactive layouts, syntax-highlighted code, and live Mermaid architecture diagrams straight in chat.",
 		image: "/screenshots/rich-ui.jpg",
@@ -14,7 +17,10 @@ const showcaseItems = [
 	},
 	{
 		id: "ui-prompt",
+		num: "02",
+		shortTitle: "Interactive agent prompts",
 		tag: "Human in the loop",
+		pill: "Native choices, sliders & dates",
 		title: "Agents pause for your tap",
 		body: "Multi-step plans track progress in live checklists and pause cleanly on native in-chat forms — choices, sliders, and date pickers — whenever your input is needed.",
 		image: "/screenshots/ui-prompt.jpg",
@@ -22,7 +28,10 @@ const showcaseItems = [
 	},
 	{
 		id: "custom-bots",
+		num: "03",
+		shortTitle: "Custom pixel bots",
 		tag: "SOUL.md + Avatars",
+		pill: "Per-bot model & memory",
 		title: "Custom pixel bots with isolated memory",
 		body: "Build specialized teammates with layered pixel avatars, custom SOUL.md instructions, dedicated OpenRouter models, and isolated per-bot memory.",
 		image: "/screenshots/custom-bots.jpg",
@@ -30,7 +39,10 @@ const showcaseItems = [
 	},
 	{
 		id: "routines",
+		num: "04",
+		shortTitle: "Scheduled routines",
 		tag: "Cron via chat",
+		pill: "Postgres worker + E2EE push",
 		title: "Scheduled routines on autopilot",
 		body: "Ask any bot in plain English to run weekday briefings or weekly checks. A Postgres-backed worker runs on schedule and sends end-to-end encrypted push alerts.",
 		image: "/screenshots/routines.jpg",
@@ -38,7 +50,10 @@ const showcaseItems = [
 	},
 	{
 		id: "mcp",
+		num: "05",
+		shortTitle: "Remote MCP servers",
 		tag: "Streamable HTTP + OAuth 2.1",
+		pill: "Catalog + custom MCPs",
 		title: "Plug in remote MCP servers",
 		body: "Browse the built-in MCP catalog (Linear, Notion, Parallel, Tavily, Exa, GitHub) or add your own Streamable HTTP server with OAuth 2.1, encrypted headers, and per-tool toggles.",
 		image: "/screenshots/mcp-marketplace.jpg",
@@ -46,7 +61,10 @@ const showcaseItems = [
 	},
 	{
 		id: "models",
+		num: "06",
+		shortTitle: "Any OpenRouter model",
 		tag: "BYOK OpenRouter",
+		pill: "Live pricing · zero markup",
 		title: "Switch any model mid-chat",
 		body: "Bring your own OpenRouter key with zero markup. Pick frontier or fast open-weight models per chat or per bot with live pricing, context windows, and capabilities.",
 		image: "/screenshots/models.jpg",
@@ -131,61 +149,106 @@ docker compose up -d`;
 		</div>
 	</section>
 
-	<section class="section showcase-section" id="features">
-		<div class="container">
+	<section class="showcase-section" id="features">
+		<div class="container showcase-intro">
 			<div class="section-head section-head-center">
 				<p class="section-kicker">See Korgi in action</p>
 				<h2>Built like a native tool, not a web wrapper</h2>
 				<p class="muted">
-					Scroll or tap through real iPhone screens — rich widgets, interactive
-					agent forms, pixel bots, scheduled routines, and remote MCP tools.
+					Scroll through six real iPhone screens — or jump straight to any
+					feature below.
 				</p>
 			</div>
+		</div>
 
-			<div class="showcase">
-				<div class="showcase-tabs" role="tablist" aria-label="Korgi features">
-					{
-						showcaseItems.map((item, idx) => (
-							<button
-								type="button"
-								role="tab"
-								id={`tab-${item.id}`}
-								aria-selected={idx === 0 ? "true" : "false"}
-								aria-controls={`panel-${item.id}`}
-								class={`showcase-tab${idx === 0 ? " is-active" : ""}`}
-								data-showcase-tab={item.id}
-							>
-								<span class="showcase-tag">{item.tag}</span>
-								<h3>{item.title}</h3>
-								<p>{item.body}</p>
-							</button>
-						))
-					}
-				</div>
+		<div class="showcase-track" data-showcase-track style={`--showcase-count: ${showcaseItems.length}`}>
+			<div class="showcase-viewport" data-showcase-viewport data-step="0" data-dir="down">
+				<div class="container showcase-grid">
+					<div class="showcase-editorial">
+						<div class="showcase-meta">
+							<span class="showcase-counter" data-showcase-counter>01 / 06</span>
+							<div class="showcase-arrows" aria-label="Feature navigation">
+								<button type="button" class="showcase-arrow" data-showcase-prev aria-label="Previous feature">
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+										<path d="m15 18-6-6 6-6" />
+									</svg>
+								</button>
+								<button type="button" class="showcase-arrow" data-showcase-next aria-label="Next feature">
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+										<path d="m9 18 6-6-6-6" />
+									</svg>
+								</button>
+							</div>
+						</div>
 
-				<div class="showcase-stage">
-					<div class="device-iphone device-iphone-stage">
-						<div class="device-screen">
-							<div class="device-island"></div>
+						<div class="showcase-copy-stack">
 							{
 								showcaseItems.map((item, idx) => (
 									<div
-										role="tabpanel"
-										id={`panel-${item.id}`}
-										aria-labelledby={`tab-${item.id}`}
-										class={`showcase-panel${idx === 0 ? " is-active" : ""}`}
-										data-showcase-panel={item.id}
+										class={`showcase-copy-slide${idx === 0 ? " is-active" : ""}`}
+										data-showcase-copy={idx}
+										aria-hidden={idx === 0 ? "false" : "true"}
 									>
-										<img
-											src={item.image}
-											alt={item.alt}
-											width="599"
-											height="1300"
-											loading={idx === 0 ? "eager" : "lazy"}
-										/>
+										<span class="showcase-tag">{item.tag}</span>
+										<h3>{item.title}</h3>
+										<p>{item.body}</p>
 									</div>
 								))
 							}
+						</div>
+
+						<div class="showcase-rail" role="tablist" aria-label="Korgi features">
+							<div class="showcase-rail-track" aria-hidden="true">
+								<div class="showcase-rail-fill" data-showcase-progress></div>
+							</div>
+							{
+								showcaseItems.map((item, idx) => (
+									<button
+										type="button"
+										role="tab"
+										id={`tab-${item.id}`}
+										aria-selected={idx === 0 ? "true" : "false"}
+										aria-controls={`panel-${item.id}`}
+										class={`showcase-chapter${idx === 0 ? " is-active" : ""}`}
+										data-showcase-tab={idx}
+									>
+										<span class="showcase-chapter-num">{item.num}</span>
+										<span class="showcase-chapter-title">{item.shortTitle}</span>
+									</button>
+								))
+							}
+						</div>
+					</div>
+
+					<div class="showcase-visual">
+						<div class="showcase-aura" aria-hidden="true"></div>
+						<div class="device-iphone device-iphone-studio">
+							<div class="device-screen">
+								<div class="device-island"></div>
+								{
+									showcaseItems.map((item, idx) => (
+										<div
+											role="tabpanel"
+											id={`panel-${item.id}`}
+											aria-labelledby={`tab-${item.id}`}
+											class={`showcase-panel${idx === 0 ? " is-active" : ""}`}
+											data-showcase-panel={idx}
+										>
+											<img
+												src={item.image}
+												alt={item.alt}
+												width="599"
+												height="1300"
+												loading={idx === 0 ? "eager" : "lazy"}
+											/>
+										</div>
+									))
+								}
+							</div>
+						</div>
+						<div class="showcase-float-pill" aria-hidden="true">
+							<span class="showcase-float-dot"></span>
+							<span data-showcase-pill>{showcaseItems[0].pill}</span>
 						</div>
 					</div>
 				</div>
@@ -374,57 +437,122 @@ docker compose up -d`;
 			});
 		}
 
+		const track = document.querySelector<HTMLElement>("[data-showcase-track]");
+		const viewport = document.querySelector<HTMLElement>("[data-showcase-viewport]");
 		const tabs = Array.from(
 			document.querySelectorAll<HTMLButtonElement>("[data-showcase-tab]"),
+		);
+		const copies = Array.from(
+			document.querySelectorAll<HTMLElement>("[data-showcase-copy]"),
 		);
 		const panels = Array.from(
 			document.querySelectorAll<HTMLElement>("[data-showcase-panel]"),
 		);
+		const counterEl = document.querySelector<HTMLElement>("[data-showcase-counter]");
+		const progressEl = document.querySelector<HTMLElement>("[data-showcase-progress]");
+		const pillEl = document.querySelector<HTMLElement>("[data-showcase-pill]");
+		const prevBtn = document.querySelector<HTMLButtonElement>("[data-showcase-prev]");
+		const nextBtn = document.querySelector<HTMLButtonElement>("[data-showcase-next]");
 
-		let manualLockUntil = 0;
+		const pills = [
+			"Inline OpenUI + Mermaid",
+			"Native choices, sliders & dates",
+			"Per-bot model & memory",
+			"Postgres worker + E2EE push",
+			"Catalog + custom MCPs",
+			"Live pricing · zero markup",
+		];
 
-		function activateTab(id: string) {
-			for (const tab of tabs) {
-				const active = tab.dataset.showcaseTab === id;
-				tab.classList.toggle("is-active", active);
-				tab.setAttribute("aria-selected", active ? "true" : "false");
-			}
-			for (const panel of panels) {
-				panel.classList.toggle("is-active", panel.dataset.showcasePanel === id);
-			}
-		}
-
-		for (const tab of tabs) {
-			tab.addEventListener("click", () => {
-				const id = tab.dataset.showcaseTab;
-				if (!id) return;
-				manualLockUntil = Date.now() + 700;
-				activateTab(id);
-			});
-		}
-
+		const count = tabs.length;
 		const desktopQuery = window.matchMedia("(min-width: 961px)");
-		let rafPending = false;
+		let activeIndex = 0;
 
-		function syncTabToScroll() {
-			rafPending = false;
-			if (!desktopQuery.matches || Date.now() < manualLockUntil || !tabs.length) {
-				return;
+		function setStep(nextIndex: number, progress?: number) {
+			const clamped = Math.max(0, Math.min(count - 1, nextIndex));
+			if (viewport && clamped !== activeIndex) {
+				viewport.dataset.dir = clamped > activeIndex ? "down" : "up";
 			}
-			const anchorY = window.innerHeight * 0.45;
-			let bestTab = tabs[0];
-			let bestDist = Number.POSITIVE_INFINITY;
-			for (const tab of tabs) {
-				const rect = tab.getBoundingClientRect();
-				const centerY = rect.top + rect.height / 2;
-				const dist = Math.abs(centerY - anchorY);
-				if (dist < bestDist) {
-					bestDist = dist;
-					bestTab = tab;
+			activeIndex = clamped;
+
+			if (viewport) {
+				viewport.dataset.step = String(clamped);
+			}
+			if (counterEl) {
+				counterEl.textContent = `${String(clamped + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}`;
+			}
+			if (pillEl && pills[clamped]) {
+				pillEl.textContent = pills[clamped];
+			}
+			if (progressEl) {
+				const pct =
+					progress !== undefined
+						? Math.max(0, Math.min(1, progress))
+						: count > 1
+							? clamped / (count - 1)
+							: 1;
+				progressEl.style.transform = `scaleY(${Math.max(0.08, pct)})`;
+			}
+			if (prevBtn) prevBtn.disabled = clamped === 0;
+			if (nextBtn) nextBtn.disabled = clamped === count - 1;
+
+			for (let i = 0; i < count; i++) {
+				const isActive = i === clamped;
+				const isPast = i < clamped;
+				const tab = tabs[i];
+				if (tab) {
+					tab.classList.toggle("is-active", isActive);
+					tab.classList.toggle("is-past", isPast);
+					tab.setAttribute("aria-selected", isActive ? "true" : "false");
+				}
+				const copy = copies[i];
+				if (copy) {
+					copy.classList.toggle("is-active", isActive);
+					copy.classList.toggle("is-past", isPast);
+					copy.setAttribute("aria-hidden", isActive ? "false" : "true");
+				}
+				const panel = panels[i];
+				if (panel) {
+					panel.classList.toggle("is-active", isActive);
+					panel.classList.toggle("is-past", isPast);
 				}
 			}
-			const id = bestTab.dataset.showcaseTab;
-			if (id) activateTab(id);
+		}
+
+		function scrollToStep(index: number) {
+			const clamped = Math.max(0, Math.min(count - 1, index));
+			if (!desktopQuery.matches || !track) {
+				setStep(clamped);
+				return;
+			}
+			const rect = track.getBoundingClientRect();
+			const trackTop = window.scrollY + rect.top;
+			const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
+			const targetProgress = count > 1 ? (clamped + 0.15) / count : 0;
+			const targetY =
+				clamped === 0
+					? trackTop + 4
+					: clamped === count - 1
+						? trackTop + maxScroll - 4
+						: trackTop + targetProgress * maxScroll;
+			window.scrollTo({ top: targetY, behavior: "smooth" });
+		}
+
+		for (let i = 0; i < count; i++) {
+			tabs[i]?.addEventListener("click", () => scrollToStep(i));
+		}
+		prevBtn?.addEventListener("click", () => scrollToStep(activeIndex - 1));
+		nextBtn?.addEventListener("click", () => scrollToStep(activeIndex + 1));
+
+		let rafPending = false;
+		function syncToScroll() {
+			rafPending = false;
+			if (!desktopQuery.matches || !track) return;
+			const rect = track.getBoundingClientRect();
+			const maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
+			const scrolled = Math.max(0, Math.min(maxScroll, -rect.top));
+			const progress = scrolled / maxScroll;
+			const idx = Math.min(count - 1, Math.floor(progress * count));
+			setStep(idx, progress);
 		}
 
 		window.addEventListener(
@@ -432,9 +560,19 @@ docker compose up -d`;
 			() => {
 				if (rafPending) return;
 				rafPending = true;
-				window.requestAnimationFrame(syncTabToScroll);
+				window.requestAnimationFrame(syncToScroll);
 			},
 			{ passive: true },
 		);
+
+		window.addEventListener("resize", () => {
+			if (desktopQuery.matches) {
+				syncToScroll();
+			} else {
+				setStep(activeIndex);
+			}
+		});
+
+		setStep(0, 0);
 	</script>
 </Base>

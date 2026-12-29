@@ -3,36 +3,72 @@ import AppStoreBadge from "../components/AppStoreBadge.astro";
 import Base from "../layouts/Base.astro";
 import { GITHUB_RELAY_URL, GITHUB_SERVER_URL } from "../site";
 
-const features = [
+const showcaseItems = [
 	{
-		icon: "key",
-		title: "Bring your own models",
-		body: "Connect your OpenRouter key and switch models per chat. Usage and cost are tracked for display — never marked up or billed by us.",
+		id: "rich-ui",
+		num: "01",
+		shortTitle: "Native widgets & diagrams",
+		tag: "OpenUI + Mermaid",
+		pill: "Inline OpenUI + Mermaid",
+		title: "Native widgets & live diagrams",
+		body: "Beyond plain markdown: Korgi renders inline OpenUI status cards, interactive layouts, syntax-highlighted code, and live Mermaid architecture diagrams straight in chat.",
+		image: "/screenshots/rich-ui.jpg",
+		alt: "Korgi iPhone chat rendering an inline Homelab Cluster status widget and Mermaid request-flow diagram",
 	},
 	{
-		icon: "plug",
-		title: "Remote MCP tools",
-		body: "Plug in web search, issue trackers, docs, or custom tools over remote Streamable HTTP with encrypted headers or OAuth 2.1.",
+		id: "ui-prompt",
+		num: "02",
+		shortTitle: "Interactive agent prompts",
+		tag: "Human in the loop",
+		pill: "Native choices, sliders & dates",
+		title: "Agents pause for your tap",
+		body: "Multi-step plans track progress in live checklists and pause cleanly on native in-chat forms — choices, sliders, and date pickers — whenever your input is needed.",
+		image: "/screenshots/ui-prompt.jpg",
+		alt: "Korgi iPhone chat paused on an interactive trip preferences form with choice pills, budget slider, and date picker",
 	},
 	{
-		icon: "loop",
-		title: "Resilient agent loop",
-		body: "Runs survive disconnects and server restarts, support mid-run steering and queueing, pause for inline questions, and spawn focused sub-agents.",
+		id: "custom-bots",
+		num: "03",
+		shortTitle: "Custom pixel bots",
+		tag: "SOUL.md + Avatars",
+		pill: "Per-bot model & memory",
+		title: "Custom pixel bots with isolated memory",
+		body: "Build specialized teammates with layered pixel avatars, custom SOUL.md instructions, dedicated OpenRouter models, and isolated per-bot memory.",
+		image: "/screenshots/custom-bots.jpg",
+		alt: "Korgi Bot Editor showing customizable pixel corgi avatars, preferred model selection, and SOUL.md persona editor",
 	},
 	{
-		icon: "memory",
-		title: "Memory, persona & todos",
-		body: "Give your agent an editable persona, cross-chat memory, full-text chat search, and live task lists — or open an incognito chat with zero persistence.",
+		id: "routines",
+		num: "04",
+		shortTitle: "Scheduled routines",
+		tag: "Cron via chat",
+		pill: "Postgres worker + E2EE push",
+		title: "Scheduled routines on autopilot",
+		body: "Ask any bot in plain English to run weekday briefings or weekly checks. A Postgres-backed worker runs on schedule and sends end-to-end encrypted push alerts.",
+		image: "/screenshots/routines.jpg",
+		alt: "Korgi bot chat confirming a recurring weekday 08:00 job search routine with filters and next run time",
 	},
 	{
-		icon: "clock",
-		title: "Scheduled follow-ups",
-		body: "Ask Korgi to check back tomorrow or every Monday. A Postgres-backed worker runs the follow-up and delivers a push notification when it finishes.",
+		id: "mcp",
+		num: "05",
+		shortTitle: "Remote MCP servers",
+		tag: "Streamable HTTP + OAuth 2.1",
+		pill: "Catalog + custom MCPs",
+		title: "Plug in remote MCP servers",
+		body: "Browse the built-in MCP catalog (Linear, Notion, Parallel, Tavily, Exa, GitHub) or add your own Streamable HTTP server with OAuth 2.1, encrypted headers, and per-tool toggles.",
+		image: "/screenshots/mcp-marketplace.jpg",
+		alt: "Korgi Discover MCPs screen listing Linear, Notion, Parallel, Tavily, Exa, and GitHub integrations with OAuth and API key badges",
 	},
 	{
-		icon: "box",
-		title: "One container, no Redis",
-		body: "A single Python process serves the HTTP API, SSE streams, and background queue on Postgres + S3-compatible storage (R2, S3, B2, or bundled Silo).",
+		id: "models",
+		num: "06",
+		shortTitle: "Any OpenRouter model",
+		tag: "BYOK OpenRouter",
+		pill: "Live pricing · zero markup",
+		title: "Switch any model mid-chat",
+		body: "Bring your own OpenRouter key with zero markup. Pick frontier or fast open-weight models per chat or per bot with live pricing, context windows, and capabilities.",
+		image: "/screenshots/models.jpg",
+		alt: "Korgi OpenRouter model picker showing DeepSeek, Kimi, Tencent, and Claude models with live token pricing and context lengths",
 	},
 ];
 
@@ -45,19 +81,20 @@ docker compose up -d`;
 
 <Base
 	title="Korgi — your self-hosted personal AI agent"
-	description="An open-source, self-hosted personal AI agent with a native iOS app. Bring your own OpenRouter key, Postgres, and S3 storage."
+	description="An open-source, self-hosted personal AI agent with a native iPhone and iPad app. Bring your own OpenRouter key, Postgres, and S3 storage."
 >
 	<section class="hero">
 		<div class="container hero-inner">
-			<p class="eyebrow">Open-source · Self-hosted · MIT License</p>
+			<p class="eyebrow">Open-source · Self-hosted · MIT License · Now on the App Store</p>
 			<h1>Your personal AI agent,<br /><em>on your own server</em></h1>
 			<p class="lead">
 				One Docker container runs the API, resilient agent loop, remote MCP tools,
-				and scheduled follow-ups. Connect from the native iOS app with your own
-				server URL and OpenRouter key.
+				and scheduled routines. Connect from the native iPhone &amp; iPad app with
+				your own server URL and OpenRouter key.
 			</p>
 			<div class="hero-actions">
 				<div class="cta-row">
+					<AppStoreBadge />
 					<a class="button" href="/docs">
 						<svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 							<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
@@ -77,80 +114,234 @@ docker compose up -d`;
 						<svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 							<path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
 						</svg>
-						<span>View on GitHub</span>
+						<span>GitHub</span>
 					</a>
 				</div>
-				<div class="store-row">
-					<AppStoreBadge />
+			</div>
+		</div>
+
+		<div class="container hero-stage-wrap">
+			<div class="hero-stage">
+				<div class="device-ipad">
+					<div class="device-screen">
+						<img
+							src="/screenshots/hero-ipad.jpg"
+							alt="Korgi on iPad showing split-view sidebar, Homelab Cluster OpenUI status widget, and Mermaid request-flow diagram"
+							width="990"
+							height="1320"
+							fetchpriority="high"
+						/>
+					</div>
+				</div>
+				<div class="device-iphone device-iphone-hero" aria-hidden="true">
+					<div class="device-screen">
+						<div class="device-island"></div>
+						<img
+							src="/screenshots/ui-prompt.jpg"
+							alt=""
+							width="599"
+							height="1300"
+							fetchpriority="high"
+						/>
+					</div>
 				</div>
 			</div>
 		</div>
 	</section>
 
-	<section class="section">
-		<div class="container">
-			<div class="section-head">
-				<h2>Built to run on your terms</h2>
-				<p class="muted">Everything you expect from a modern AI agent — hosted where you own the keys and the data.</p>
+	<section class="showcase-section" id="features">
+		<div class="container showcase-intro">
+			<div class="section-head section-head-center">
+				<p class="section-kicker">See Korgi in action</p>
+				<h2>Built like a native tool, not a web wrapper</h2>
+				<p class="muted">
+					Scroll through six real iPhone screens — or jump straight to any
+					feature below.
+				</p>
 			</div>
-			<div class="grid">
-				{
-					features.map((f) => (
-						<div class="card feature-card">
-							<div class="feature-icon" aria-hidden="true">
-								{f.icon === "key" && (
-									<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-										<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4" />
-										<path d="m21 2-9.6 9.6" />
-										<circle cx="7.5" cy="15.5" r="5.5" />
+		</div>
+
+		<div class="showcase-track" data-showcase-track style={`--showcase-count: ${showcaseItems.length}`}>
+			<div class="showcase-viewport" data-showcase-viewport data-step="0" data-dir="down">
+				<div class="container showcase-grid">
+					<div class="showcase-editorial">
+						<div class="showcase-meta">
+							<span class="showcase-counter" data-showcase-counter>01 / 06</span>
+							<div class="showcase-arrows" aria-label="Feature navigation">
+								<button type="button" class="showcase-arrow" data-showcase-prev aria-label="Previous feature">
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+										<path d="m15 18-6-6 6-6" />
 									</svg>
-								)}
-								{f.icon === "plug" && (
-									<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-										<path d="M12 22v-5" />
-										<path d="M9 8V2" />
-										<path d="M15 8V2" />
-										<path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+								</button>
+								<button type="button" class="showcase-arrow" data-showcase-next aria-label="Next feature">
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+										<path d="m9 18 6-6-6-6" />
 									</svg>
-								)}
-								{f.icon === "loop" && (
-									<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-										<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-										<path d="M21 3v5h-5" />
-										<path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-										<path d="M8 16H3v5" />
-									</svg>
-								)}
-								{f.icon === "memory" && (
-									<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-										<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" />
-										<path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z" />
-									</svg>
-								)}
-								{f.icon === "clock" && (
-									<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-										<circle cx="12" cy="12" r="10" />
-										<polyline points="12 6 12 12 16 14" />
-									</svg>
-								)}
-								{f.icon === "box" && (
-									<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-										<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-										<path d="m3.3 7 8.7 5 8.7-5" />
-										<path d="M12 22V12" />
-									</svg>
-								)}
+								</button>
 							</div>
-							<h3>{f.title}</h3>
-							<p>{f.body}</p>
 						</div>
-					))
-				}
+
+						<div class="showcase-copy-stack">
+							{
+								showcaseItems.map((item, idx) => (
+									<div
+										class={`showcase-copy-slide${idx === 0 ? " is-active" : ""}`}
+										data-showcase-copy={idx}
+										aria-hidden={idx === 0 ? "false" : "true"}
+									>
+										<span class="showcase-tag">{item.tag}</span>
+										<h3>{item.title}</h3>
+										<p>{item.body}</p>
+									</div>
+								))
+							}
+						</div>
+
+						<div class="showcase-rail" role="tablist" aria-label="Korgi features">
+							<div class="showcase-rail-track" aria-hidden="true">
+								<div class="showcase-rail-fill" data-showcase-progress></div>
+							</div>
+							{
+								showcaseItems.map((item, idx) => (
+									<button
+										type="button"
+										role="tab"
+										id={`tab-${item.id}`}
+										aria-selected={idx === 0 ? "true" : "false"}
+										aria-controls={`panel-${item.id}`}
+										class={`showcase-chapter${idx === 0 ? " is-active" : ""}`}
+										data-showcase-tab={idx}
+									>
+										<span class="showcase-chapter-num">{item.num}</span>
+										<span class="showcase-chapter-title">{item.shortTitle}</span>
+									</button>
+								))
+							}
+						</div>
+					</div>
+
+					<div class="showcase-visual">
+						<div class="showcase-aura" aria-hidden="true"></div>
+						<div class="device-iphone device-iphone-studio">
+							<div class="device-screen">
+								<div class="device-island"></div>
+								{
+									showcaseItems.map((item, idx) => (
+										<div
+											role="tabpanel"
+											id={`panel-${item.id}`}
+											aria-labelledby={`tab-${item.id}`}
+											class={`showcase-panel${idx === 0 ? " is-active" : ""}`}
+											data-showcase-panel={idx}
+										>
+											<img
+												src={item.image}
+												alt={item.alt}
+												width="599"
+												height="1300"
+												loading={idx === 0 ? "eager" : "lazy"}
+											/>
+										</div>
+									))
+								}
+							</div>
+						</div>
+						<div class="showcase-float-pill" aria-hidden="true">
+							<span class="showcase-float-dot"></span>
+							<span data-showcase-pill>{showcaseItems[0].pill}</span>
+						</div>
+					</div>
+				</div>
 			</div>
 		</div>
 	</section>
 
 	<section class="section section-alt">
+		<div class="container">
+			<div class="section-head section-head-center">
+				<p class="section-kicker">Full control</p>
+				<h2>Transparent down to the last token</h2>
+				<p class="muted">
+					Own your memory, inspect every agent step and provider cost, and run the
+					entire backend in a single container.
+				</p>
+			</div>
+
+			<div class="bento-grid">
+				<article class="card bento-card">
+					<div class="bento-copy">
+						<span class="showcase-tag">Persistent memory</span>
+						<h3>Remembers you — you own every fact</h3>
+						<p>
+							Inspect, edit, or wipe saved facts anytime. Every Korgi Bot gets its
+							own isolated memory, and Incognito chats never touch disk or memory.
+						</p>
+					</div>
+					<div class="bento-preview">
+						<img
+							src="/screenshots/memories.jpg"
+							alt="Korgi Regular-chat Memories screen showing saved facts with individual delete buttons"
+							width="599"
+							height="1300"
+							loading="lazy"
+						/>
+					</div>
+				</article>
+
+				<article class="card bento-card">
+					<div class="bento-copy">
+						<span class="showcase-tag">Run Inspector</span>
+						<h3>Every step, tool call &amp; cost visible</h3>
+						<p>
+							Tap any reply to inspect exact model ID, latency, steps, tool calls,
+							cached tokens, and OpenRouter's reported cost — zero hidden markup.
+						</p>
+					</div>
+					<div class="bento-preview">
+						<img
+							src="/screenshots/run-inspector.jpg"
+							alt="Korgi Run Inspector sheet displaying bot name, model, completed status, duration, steps, tool calls, and token cost"
+							width="599"
+							height="1300"
+							loading="lazy"
+						/>
+					</div>
+				</article>
+
+				<article class="card bento-card bento-card-stack">
+					<div class="bento-copy">
+						<span class="showcase-tag">Single process</span>
+						<h3>One container, no Redis</h3>
+						<p>
+							One Python 3.12 service runs the FastAPI <code>/api/v1</code> server,
+							resilient SSE streaming runs, MCP connection pool, and Postgres-backed
+							Procrastinate worker.
+						</p>
+					</div>
+					<ul class="stack-list">
+						<li>
+							<strong>Postgres 17</strong>
+							<span>Chats, steps, memories, routines &amp; job queue</span>
+						</li>
+						<li>
+							<strong>Any S3 storage</strong>
+							<span>Cloudflare R2, AWS S3, Backblaze B2, or bundled Silo</span>
+						</li>
+						<li>
+							<strong>Resilient runs</strong>
+							<span>Survives disconnects &amp; restarts; steer or queue mid-run</span>
+						</li>
+						<li>
+							<strong>Optional E2EE push</strong>
+							<span>Stateless <code>push.korgi.si</code> relay, client-side AES-256-GCM</span>
+						</li>
+					</ul>
+				</article>
+			</div>
+		</div>
+	</section>
+
+	<section class="section">
 		<div class="container narrow">
 			<div class="section-head">
 				<h2>Up and running in minutes</h2>
@@ -184,7 +375,7 @@ docker compose up -d`;
 		</div>
 	</section>
 
-	<section class="section business">
+	<section class="section section-alt business">
 		<div class="container narrow">
 			<div class="privacy-card">
 				<div class="feature-icon privacy-icon" aria-hidden="true">
@@ -201,6 +392,7 @@ docker compose up -d`;
 					no payload logging, and optional end-to-end encrypted previews.
 				</p>
 				<div class="cta-row">
+					<AppStoreBadge />
 					<a
 						class="button button-secondary"
 						href={GITHUB_RELAY_URL}
@@ -244,5 +436,189 @@ docker compose up -d`;
 				}
 			});
 		}
+
+		const track = document.querySelector<HTMLElement>("[data-showcase-track]");
+		const viewport = document.querySelector<HTMLElement>("[data-showcase-viewport]");
+		const tabs = Array.from(
+			document.querySelectorAll<HTMLButtonElement>("[data-showcase-tab]"),
+		);
+		const copies = Array.from(
+			document.querySelectorAll<HTMLElement>("[data-showcase-copy]"),
+		);
+		const panels = Array.from(
+			document.querySelectorAll<HTMLElement>("[data-showcase-panel]"),
+		);
+		const counterEl = document.querySelector<HTMLElement>("[data-showcase-counter]");
+		const progressEl = document.querySelector<HTMLElement>("[data-showcase-progress]");
+		const pillEl = document.querySelector<HTMLElement>("[data-showcase-pill]");
+		const prevBtn = document.querySelector<HTMLButtonElement>("[data-showcase-prev]");
+		const nextBtn = document.querySelector<HTMLButtonElement>("[data-showcase-next]");
+
+		const pills = [
+			"Inline OpenUI + Mermaid",
+			"Native choices, sliders & dates",
+			"Per-bot model & memory",
+			"Postgres worker + E2EE push",
+			"Catalog + custom MCPs",
+			"Live pricing · zero markup",
+		];
+
+		const count = tabs.length;
+		const desktopQuery = window.matchMedia("(min-width: 961px)");
+		let activeIndex = 0;
+
+		function setStep(nextIndex: number, progress?: number) {
+			const clamped = Math.max(0, Math.min(count - 1, nextIndex));
+			const changed = clamped !== activeIndex;
+			if (viewport && changed) {
+				viewport.dataset.dir = clamped > activeIndex ? "down" : "up";
+			}
+			activeIndex = clamped;
+
+			if (viewport) {
+				viewport.dataset.step = String(clamped);
+			}
+			if (counterEl) {
+				counterEl.textContent = `${String(clamped + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}`;
+			}
+			if (pillEl && pills[clamped]) {
+				pillEl.textContent = pills[clamped];
+			}
+			if (progressEl) {
+				const pct =
+					progress !== undefined
+						? Math.max(0, Math.min(1, progress))
+						: count > 1
+							? clamped / (count - 1)
+							: 1;
+				progressEl.style.transform = `scaleY(${Math.max(0.08, pct)})`;
+			}
+			if (prevBtn) prevBtn.disabled = clamped === 0;
+			if (nextBtn) nextBtn.disabled = clamped === count - 1;
+
+			for (let i = 0; i < count; i++) {
+				const isActive = i === clamped;
+				const isPast = i < clamped;
+				const tab = tabs[i];
+				if (tab) {
+					tab.classList.toggle("is-active", isActive);
+					tab.classList.toggle("is-past", isPast);
+					tab.setAttribute("aria-selected", isActive ? "true" : "false");
+				}
+				const copy = copies[i];
+				if (copy) {
+					copy.classList.toggle("is-active", isActive);
+					copy.classList.toggle("is-past", isPast);
+					copy.setAttribute("aria-hidden", isActive ? "false" : "true");
+				}
+				const panel = panels[i];
+				if (panel) {
+					panel.classList.toggle("is-active", isActive);
+					panel.classList.toggle("is-past", isPast);
+				}
+			}
+
+			if (changed && !desktopQuery.matches) {
+				const activeTab = tabs[clamped];
+				const rail = activeTab?.parentElement;
+				if (activeTab && rail) {
+					const targetLeft =
+						activeTab.offsetLeft - (rail.clientWidth - activeTab.offsetWidth) / 2;
+					rail.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+				}
+			}
+		}
+
+		function scrollToStep(index: number) {
+			const clamped = Math.max(0, Math.min(count - 1, index));
+			if (!desktopQuery.matches || !track || !viewport) {
+				setStep(clamped);
+				return;
+			}
+			const stickyTop = Number.parseFloat(getComputedStyle(viewport).top) || 0;
+			const rect = track.getBoundingClientRect();
+			const trackTop = window.scrollY + rect.top - stickyTop;
+			const maxScroll = Math.max(1, track.offsetHeight - viewport.offsetHeight);
+			const targetProgress = count > 1 ? (clamped + 0.15) / count : 0;
+			const targetY =
+				clamped === 0
+					? trackTop + 4
+					: clamped === count - 1
+						? trackTop + maxScroll - 4
+						: trackTop + targetProgress * maxScroll;
+			window.scrollTo({ top: targetY, behavior: "smooth" });
+		}
+
+		for (let i = 0; i < count; i++) {
+			tabs[i]?.addEventListener("click", () => scrollToStep(i));
+		}
+		prevBtn?.addEventListener("click", () => scrollToStep(activeIndex - 1));
+		nextBtn?.addEventListener("click", () => scrollToStep(activeIndex + 1));
+
+		let touchStartX = 0;
+		let touchStartY = 0;
+		let trackingSwipe = false;
+
+		viewport?.addEventListener(
+			"touchstart",
+			(event) => {
+				if (desktopQuery.matches || event.touches.length !== 1) return;
+				const target = event.target as HTMLElement | null;
+				if (target?.closest(".showcase-rail")) return;
+				touchStartX = event.touches[0].clientX;
+				touchStartY = event.touches[0].clientY;
+				trackingSwipe = true;
+			},
+			{ passive: true },
+		);
+
+		viewport?.addEventListener(
+			"touchend",
+			(event) => {
+				if (!trackingSwipe || desktopQuery.matches) return;
+				trackingSwipe = false;
+				const touch = event.changedTouches[0];
+				if (!touch) return;
+				const dx = touch.clientX - touchStartX;
+				const dy = touch.clientY - touchStartY;
+				if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+					scrollToStep(dx < 0 ? activeIndex + 1 : activeIndex - 1);
+				}
+			},
+			{ passive: true },
+		);
+
+		let rafPending = false;
+		function syncToScroll() {
+			rafPending = false;
+			if (!desktopQuery.matches || !track || !viewport) return;
+			const stickyTop = Number.parseFloat(getComputedStyle(viewport).top) || 0;
+			const rect = track.getBoundingClientRect();
+			const maxScroll = Math.max(1, track.offsetHeight - viewport.offsetHeight);
+			const scrolled = Math.max(0, Math.min(maxScroll, stickyTop - rect.top));
+			const progress = scrolled / maxScroll;
+			const idx = Math.min(count - 1, Math.floor(progress * count));
+			setStep(idx, progress);
+		}
+
+		window.addEventListener(
+			"scroll",
+			() => {
+				if (rafPending) return;
+				rafPending = true;
+				window.requestAnimationFrame(syncToScroll);
+			},
+			{ passive: true },
+		);
+
+		window.addEventListener("resize", () => {
+			if (desktopQuery.matches) {
+				syncToScroll();
+			} else {
+				setStep(activeIndex);
+			}
+		});
+
+		setStep(0, 0);
 	</script>
 </Base>

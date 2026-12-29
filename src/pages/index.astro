@@ -519,11 +519,13 @@ docker compose up -d`;
 			}
 
 			if (changed && !desktopQuery.matches) {
-				tabs[clamped]?.scrollIntoView({
-					behavior: "smooth",
-					inline: "center",
-					block: "nearest",
-				});
+				const activeTab = tabs[clamped];
+				const rail = activeTab?.parentElement;
+				if (activeTab && rail) {
+					const targetLeft =
+						activeTab.offsetLeft - (rail.clientWidth - activeTab.offsetWidth) / 2;
+					rail.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+				}
 			}
 		}
 

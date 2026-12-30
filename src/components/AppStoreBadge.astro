@@ -1,8 +1,20 @@
 ---
 import { APP_STORE_URL } from "../site";
+
+interface Props {
+	location?: string;
+}
+
+const { location = "unknown" } = Astro.props;
 ---
 
-<a class="app-store-badge" href={APP_STORE_URL} aria-label="Download on the App Store">
+<a
+	class="app-store-badge"
+	href={APP_STORE_URL}
+	aria-label="Download on the App Store"
+	data-ga-event="app_store_click"
+	data-ga-location={location}
+>
 	<svg viewBox="0 0 814 1000" aria-hidden="true">
 		<path
 			fill="currentColor"

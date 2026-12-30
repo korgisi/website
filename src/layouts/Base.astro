@@ -57,6 +57,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 					}
 					gtag("js", new Date());
 					gtag("config", gaId);
+					document.addEventListener("click", (event) => {
+						const el = event.target?.closest?.("[data-ga-event]");
+						if (!el) return;
+						const name = el.getAttribute("data-ga-event");
+						if (!name) return;
+						const location = el.getAttribute("data-ga-location");
+						gtag("event", name, location ? { location } : {});
+					});
 				</script>
 			</>
 		)}

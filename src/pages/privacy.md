@@ -2,7 +2,7 @@
 layout: ../layouts/Legal.astro
 title: Privacy Policy
 description: How Korgi handles data across the self-hosted server, the iOS app, the website, and the optional push notification relay.
-effective: 2026-12-28
+effective: 2026-12-30
 ---
 
 Korgi is an open-source, self-hosted personal AI agent. By design, you run your own server and keep control of your own data. This policy explains what limited data touches services operated by Korgi (this website and the optional push notification relay), and what stays strictly on your own infrastructure.
@@ -34,7 +34,7 @@ Push notifications are completely optional: leave `PUSH_RELAY_URL` unset on your
 
 ## 4. This website (`korgi.si`)
 
-This website is a static marketing and documentation site hosted on Netlify. It has no user accounts, no login, and no third-party ad trackers. We use Google Analytics to measure aggregate website traffic and page views (which may set first-party analytics cookies in your browser; you can opt out using your browser settings or Google's opt-out add-on). Standard server access logs (such as IP address and requested URL) may also be processed briefly by our hosting provider (Netlify) for security and delivery. This website analytics does not apply to the Korgi iOS app or your self-hosted Korgi server.
+This website is a static marketing and documentation site hosted on Netlify. It has no user accounts, no login, and no third-party ad trackers. We use Google Analytics to measure aggregate website traffic and page views **only if you click Accept** on our cookie banner; no analytics script or cookies are loaded if you decline or ignore the banner. Your choice is saved locally in your browser's `localStorage`, and you can change or withdraw consent at any time using the **Cookies** link in the footer. Standard server access logs (such as IP address and requested URL) may also be processed briefly by our hosting provider (Netlify) for security and delivery. This website analytics does not apply to the Korgi iOS app or your self-hosted Korgi server.
 
 ## 5. Emails you send us
 

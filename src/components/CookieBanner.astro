@@ -1,0 +1,136 @@
+---
+import { GA_MEASUREMENT_ID } from "../site";
+---
+
+{GA_MEASUREMENT_ID && (
+	<aside
+		class="cookie-banner"
+		data-cookie-banner
+		role="dialog"
+		aria-label="Cookie preferences"
+		hidden
+	>
+		<p class="cookie-banner-text">
+			We use Google Analytics to measure site traffic. No ads.{" "}
+			<a href="/privacy">Privacy policy</a>
+		</p>
+		<div class="cookie-banner-actions">
+			<button type="button" class="cookie-btn cookie-btn-decline" data-cookie-decline>
+				Decline
+			</button>
+			<button type="button" class="cookie-btn cookie-btn-accept" data-cookie-accept>
+				Accept
+			</button>
+		</div>
+	</aside>
+)}
+
+{GA_MEASUREMENT_ID && (
+	<script is:inline define:vars={{ gaId: GA_MEASUREMENT_ID }}>
+		(() => {
+			const STORAGE_KEY = "korgi_cookie_consent";
+			const banner = document.querySelector("[data-cookie-banner]");
+			const acceptBtn = document.querySelector("[data-cookie-accept]");
+			const declineBtn = document.querySelector("[data-cookie-decline]");
+			const settingsTriggers = document.querySelectorAll("[data-cookie-settings]");
+			let gaLoaded = false;
+			let clickBound = false;
+
+			function loadAnalytics() {
+				if (!gaId) return;
+				window[`ga-disable-${gaId}`] = false;
+				if (gaLoaded) return;
+				gaLoaded = true;
+				window.dataLayer = window.dataLayer || [];
+				window.gtag = function () {
+					window.dataLayer.push(arguments);
+				};
+				window.gtag("js", new Date());
+				window.gtag("config", gaId);
+				if (!clickBound) {
+					clickBound = true;
+					document.addEventListener("click", (event) => {
+						if (window[`ga-disable-${gaId}`] || typeof window.gtag !== "function") return;
+						const el = event.target?.closest?.("[data-ga-event]");
+						if (!el) return;
+						const name = el.getAttribute("data-ga-event");
+						if (!name) return;
+						const location = el.getAttribute("data-ga-location");
+						window.gtag("event", name, location ? { location } : {});
+					});
+				}
+				const script = document.createElement("script");
+				script.async = true;
+				script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`;
+				document.head.appendChild(script);
+			}
+
+			function clearAnalyticsCookies() {
+				window[`ga-disable-${gaId}`] = true;
+				const host = location.hostname;
+				const domains = [host, `.${host}`];
+				const parts = host.split(".");
+				if (parts.length > 2) {
+					domains.push(`.${parts.slice(-2).join(".")}`);
+				}
+				for (const entry of document.cookie.split(";")) {
+					const name = entry.split("=")[0]?.trim();
+					if (!name || (!name.startsWith("_ga") && name !== "_gid")) continue;
+					document.cookie = `${name}=; Max-Age=0; path=/`;
+					for (const domain of domains) {
+						document.cookie = `${name}=; Max-Age=0; path=/; domain=${domain}`;
+					}
+				}
+			}
+
+			function readConsent() {
+				try {
+					return localStorage.getItem(STORAGE_KEY);
+				} catch {
+					return null;
+				}
+			}
+
+			function writeConsent(value) {
+				try {
+					localStorage.setItem(STORAGE_KEY, value);
+				} catch {
+					// Storage unavailable
+				}
+			}
+
+			function showBanner() {
+				if (banner) banner.hidden = false;
+			}
+
+			function hideBanner() {
+				if (banner) banner.hidden = true;
+			}
+
+			const existing = readConsent();
+			if (existing === "accepted") {
+				loadAnalytics();
+			} else if (existing !== "declined") {
+				showBanner();
+			}
+
+			acceptBtn?.addEventListener("click", () => {
+				writeConsent("accepted");
+				hideBanner();
+				loadAnalytics();
+			});
+
+			declineBtn?.addEventListener("click", () => {
+				writeConsent("declined");
+				hideBanner();
+				clearAnalyticsCookies();
+			});
+
+			for (const trigger of settingsTriggers) {
+				trigger.addEventListener("click", () => {
+					showBanner();
+				});
+			}
+		})();
+	</script>
+)}

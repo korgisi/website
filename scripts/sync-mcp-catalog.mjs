@@ -4,15 +4,18 @@
 // curated overrides from data/mcp-curated.json, and writes public/catalog/mcps.json.
 
 import { lookup } from "node:dns/promises";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { isIP } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
 	buildCatalog,
 	extractGitHubRepo,
+	indexCatalogServers,
 	isValidRemoteUrl,
 	mapRegistryServer,
+	matchesProtectedResourceMetadata,
+	resolveProbedRegistryEntry,
 	sortCatalogServers,
 	validateCatalogDocument,
 } from "./lib/mcp-catalog.mjs";
@@ -26,7 +29,20 @@ const REGISTRY_URL =
 const MAX_REGISTRY_PAGES = 40;
 const PROBE_TIMEOUT_MS = 5000;
 const PROBE_CONCURRENCY = 8;
+const PROBE_RETRIES = 2;
+const PROBE_RETRY_DELAY_MS = 750;
 const MAX_REDIRECT_HOPS = 5;
+
+const TRANSIENT_ERROR_CODES = new Set([
+	"ECONNRESET",
+	"ETIMEDOUT",
+	"EAI_AGAIN",
+	"EPIPE",
+	"UND_ERR_CONNECT_TIMEOUT",
+	"UND_ERR_HEADERS_TIMEOUT",
+	"UND_ERR_BODY_TIMEOUT",
+	"UND_ERR_SOCKET",
+]);
 
 const args = new Set(process.argv.slice(2));
 const curatedOnly = args.has("--curated-only");
@@ -242,12 +258,54 @@ async function fetchGitHubStars(repoSlug) {
 	}
 }
 
-async function probeEndpoint(url) {
-	// Skip live probing for templated URLs; keep them with declared auth metadata.
-	if (/\{[a-zA-Z0-9_.-]+\}/.test(url)) {
-		return { reachable: true, oauthDetected: false };
-	}
+function sleep(ms) {
+	return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
+function isTransientHttpStatus(status) {
+	return status === 429 || (status >= 500 && status < 600);
+}
+
+function isTransientProbeError(error) {
+	if (!error) return false;
+	if (error.name === "AbortError") return true;
+	const code = error.code ?? error.cause?.code;
+	if (typeof code === "string" && TRANSIENT_ERROR_CODES.has(code)) {
+		return true;
+	}
+	const message = typeof error.message === "string" ? error.message : "";
+	return /timed?\s*out|aborted/i.test(message);
+}
+
+function createHostLock() {
+	const tailByHost = new Map();
+	return async function withHostLock(rawUrl, fn) {
+		let host = "";
+		try {
+			host = new URL(rawUrl).hostname.toLowerCase();
+		} catch {
+			return await fn();
+		}
+		const prev = tailByHost.get(host) ?? Promise.resolve();
+		let release;
+		const next = new Promise((resolve) => {
+			release = resolve;
+		});
+		const chained = prev.then(() => next);
+		tailByHost.set(host, chained);
+		await prev;
+		try {
+			return await fn();
+		} finally {
+			release();
+			if (tailByHost.get(host) === chained) {
+				tailByHost.delete(host);
+			}
+		}
+	};
+}
+
+async function probeEndpointOnce(url, { checkOAuthOnSuccess = false } = {}) {
 	let handle;
 	try {
 		handle = await safeFetch(
@@ -284,19 +342,35 @@ async function probeEndpoint(url) {
 			if (/resource_metadata=|bearer/i.test(wwwAuth)) {
 				const prmDetected = await checkProtectedResourceMetadata(url, wwwAuth);
 				if (prmDetected) {
-					return { reachable: true, oauthDetected: true };
+					return { reachable: true, oauthDetected: true, transient: false };
 				}
 			}
-			return { reachable: true, oauthDetected: false };
+			return { reachable: true, oauthDetected: false, transient: false };
 		}
 
 		// 2xx or 400/405/406/415/422 still indicates a live endpoint.
-		const reachable =
-			(status >= 200 && status < 300) ||
-			[400, 405, 406, 415, 422].includes(status);
-		return { reachable, oauthDetected: false };
-	} catch {
-		return { reachable: false, oauthDetected: false };
+		if (status >= 200 && status < 300) {
+			const oauthDetected = checkOAuthOnSuccess
+				? await checkProtectedResourceMetadata(url, "", {
+						requireResourceMetadata: true,
+					})
+				: false;
+			return { reachable: true, oauthDetected, transient: false };
+		}
+		if ([400, 405, 406, 415, 422].includes(status)) {
+			return { reachable: true, oauthDetected: false, transient: false };
+		}
+		return {
+			reachable: false,
+			oauthDetected: false,
+			transient: isTransientHttpStatus(status),
+		};
+	} catch (error) {
+		return {
+			reachable: false,
+			oauthDetected: false,
+			transient: isTransientProbeError(error),
+		};
 	} finally {
 		if (handle) {
 			await handle.response.body?.cancel().catch(() => {});
@@ -306,18 +380,54 @@ async function probeEndpoint(url) {
 	}
 }
 
-async function checkProtectedResourceMetadata(serverUrl, wwwAuthHeader) {
+async function probeEndpoint(url, options = {}) {
+	// Skip live probing for templated URLs; keep them with declared auth metadata.
+	if (/\{[a-zA-Z0-9_.-]+\}/.test(url)) {
+		return { reachable: true, oauthDetected: false, transient: false };
+	}
+
+	let lastResult = { reachable: false, oauthDetected: false, transient: false };
+	for (let attempt = 0; attempt < PROBE_RETRIES; attempt += 1) {
+		lastResult = await probeEndpointOnce(url, options);
+		if (lastResult.reachable || !lastResult.transient) {
+			return lastResult;
+		}
+		if (attempt + 1 < PROBE_RETRIES) {
+			await sleep(PROBE_RETRY_DELAY_MS * (attempt + 1));
+		}
+	}
+	return lastResult;
+}
+
+async function checkProtectedResourceMetadata(
+	serverUrl,
+	wwwAuthHeader,
+	{ requireResourceMetadata = false } = {},
+) {
 	const candidates = [];
 	const match = /resource_metadata="([^"]+)"/i.exec(wwwAuthHeader);
 	if (match?.[1] && match[1].startsWith("https://")) {
-		candidates.push(match[1]);
+		candidates.push({ url: match[1], kind: "prm" });
 	}
 	try {
 		const parsed = new URL(serverUrl);
-		candidates.push(
-			`${parsed.origin}/.well-known/oauth-protected-resource`,
-			`${parsed.origin}/.well-known/oauth-authorization-server`,
-		);
+		const trimmedPath = parsed.pathname.replace(/\/+$/, "");
+		if (trimmedPath && trimmedPath !== "/") {
+			candidates.push({
+				url: `${parsed.origin}/.well-known/oauth-protected-resource${trimmedPath}`,
+				kind: "prm",
+			});
+		}
+		candidates.push({
+			url: `${parsed.origin}/.well-known/oauth-protected-resource`,
+			kind: "prm",
+		});
+		if (!requireResourceMetadata) {
+			candidates.push({
+				url: `${parsed.origin}/.well-known/oauth-authorization-server`,
+				kind: "as",
+			});
+		}
 	} catch {
 		return false;
 	}
@@ -326,7 +436,7 @@ async function checkProtectedResourceMetadata(serverUrl, wwwAuthHeader) {
 		let handle;
 		try {
 			handle = await safeFetch(
-				candidate,
+				candidate.url,
 				{
 					headers: {
 						Accept: "application/json",
@@ -340,11 +450,21 @@ async function checkProtectedResourceMetadata(serverUrl, wwwAuthHeader) {
 				continue;
 			}
 			const data = await handle.response.json();
-			if (
+			if (candidate.kind === "prm") {
+				if (
+					requireResourceMetadata
+						? matchesProtectedResourceMetadata(data, serverUrl)
+						: data &&
+							typeof data === "object" &&
+							(Array.isArray(data.authorization_servers) ||
+								typeof data.authorization_endpoint === "string")
+				) {
+					return true;
+				}
+			} else if (
 				data &&
 				typeof data === "object" &&
-				(Array.isArray(data.authorization_servers) ||
-					typeof data.authorization_endpoint === "string")
+				typeof data.authorization_endpoint === "string"
 			) {
 				return true;
 			}
@@ -357,11 +477,22 @@ async function checkProtectedResourceMetadata(serverUrl, wwwAuthHeader) {
 	return false;
 }
 
+function loadPreviousCatalogIndex() {
+	if (!existsSync(OUTPUT_PATH)) return null;
+	try {
+		const existing = JSON.parse(readFileSync(OUTPUT_PATH, "utf8"));
+		return indexCatalogServers(existing);
+	} catch {
+		return null;
+	}
+}
+
 async function main() {
 	const curatedData = JSON.parse(readFileSync(CURATED_PATH, "utf8"));
 	const validCategoryIds = new Set(
 		(curatedData.categories ?? []).map((c) => c.id),
 	);
+	const previousIndex = loadPreviousCatalogIndex();
 
 	let registryEntries = [];
 	if (!curatedOnly) {
@@ -373,21 +504,31 @@ async function main() {
 
 		if (!skipProbes && registryEntries.length > 0) {
 			console.log("Probing registry endpoints for reachability and OAuth...");
+			const withHostLock = createHostLock();
+			let preservedCount = 0;
 			const probed = await runWithConcurrency(
 				registryEntries,
 				PROBE_CONCURRENCY,
 				async (entry) => {
-					const probe = await probeEndpoint(entry.url);
-					if (!probe.reachable) return null;
-					if (probe.oauthDetected && entry.authType === "none") {
-						return { ...entry, authType: "oauth" };
+					const probe = await withHostLock(entry.url, () =>
+						probeEndpoint(entry.url, {
+							checkOAuthOnSuccess: entry.authType === "none",
+						}),
+					);
+					const resolved = resolveProbedRegistryEntry(
+						entry,
+						probe,
+						previousIndex,
+					);
+					if (resolved && !probe.reachable) {
+						preservedCount += 1;
 					}
-					return entry;
+					return resolved;
 				},
 			);
 			registryEntries = probed.filter(Boolean);
 			console.log(
-				`Kept ${registryEntries.length} reachable registry entries after probing.`,
+				`Kept ${registryEntries.length} registry entries after probing (${preservedCount} preserved across transient failures).`,
 			);
 		}
 	}

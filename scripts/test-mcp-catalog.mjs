@@ -6,9 +6,12 @@ import {
 	derivePublisherInfo,
 	extractGitHubRepo,
 	faviconUrlForServer,
+	indexCatalogServers,
 	isValidRemoteUrl,
 	mapRegistryServer,
+	matchesProtectedResourceMetadata,
 	normalizeRemoteUrl,
+	resolveProbedRegistryEntry,
 	sortCatalogServers,
 	validateCatalogDocument,
 } from "./lib/mcp-catalog.mjs";
@@ -309,4 +312,106 @@ test("extractGitHubRepo parses standard GitHub URLs", () => {
 		"tavily-ai/tavily-mcp",
 	);
 	assert.equal(extractGitHubRepo("https://gitlab.com/org/repo"), null);
+});
+
+test("resolveProbedRegistryEntry preserves previously published entries on transient probe failures", () => {
+	const previousIndex = indexCatalogServers({
+		servers: [
+			{
+				id: "ai.wondel/flights",
+				url: "https://mcp.wondel.ai/flights/mcp",
+				authType: "oauth",
+				stars: 42,
+			},
+		],
+	});
+
+	const entry = {
+		id: "ai.wondel/flights",
+		url: "https://mcp.wondel.ai/flights/mcp",
+		authType: "none",
+		stars: null,
+	};
+
+	const preserved = resolveProbedRegistryEntry(
+		entry,
+		{ reachable: false, oauthDetected: false, transient: true },
+		previousIndex,
+	);
+	assert.ok(preserved);
+	assert.equal(preserved.authType, "oauth");
+	assert.equal(preserved.stars, 42);
+
+	const droppedHardFailure = resolveProbedRegistryEntry(
+		entry,
+		{ reachable: false, oauthDetected: false, transient: false },
+		previousIndex,
+	);
+	assert.equal(droppedHardFailure, null);
+
+	const droppedBrandNew = resolveProbedRegistryEntry(
+		{
+			id: "com.new/server",
+			url: "https://new.example.com/mcp",
+			authType: "none",
+			stars: null,
+		},
+		{ reachable: false, oauthDetected: false, transient: true },
+		previousIndex,
+	);
+	assert.equal(droppedBrandNew, null);
+
+	const upgradedOAuth = resolveProbedRegistryEntry(
+		entry,
+		{ reachable: true, oauthDetected: true, transient: false },
+		previousIndex,
+	);
+	assert.equal(upgradedOAuth.authType, "oauth");
+
+	const headersKept = resolveProbedRegistryEntry(
+		{ ...entry, authType: "headers" },
+		{ reachable: true, oauthDetected: true, transient: false },
+		previousIndex,
+	);
+	assert.equal(headersKept.authType, "headers");
+});
+
+test("matchesProtectedResourceMetadata validates authorization_servers and resource scope", () => {
+	assert.equal(
+		matchesProtectedResourceMetadata(
+			{
+				authorization_servers: ["https://polywire.ai"],
+				resource: "https://polywire.ai/mcp",
+			},
+			"https://polywire.ai/mcp",
+		),
+		true,
+	);
+	assert.equal(
+		matchesProtectedResourceMetadata(
+			{
+				authorization_servers: ["https://example.com"],
+				resource: "https://example.com",
+			},
+			"https://example.com/mcp",
+		),
+		true,
+	);
+	assert.equal(
+		matchesProtectedResourceMetadata(
+			{
+				authorization_servers: ["https://example.com"],
+				resource: "https://example.com/other",
+			},
+			"https://example.com/mcp",
+		),
+		false,
+	);
+	assert.equal(
+		matchesProtectedResourceMetadata(
+			{ authorization_servers: [] },
+			"https://example.com/mcp",
+		),
+		false,
+	);
 });

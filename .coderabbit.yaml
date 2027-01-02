@@ -25,6 +25,7 @@ reviews:
     - "!**/package-lock.json"
     - "!**/dist/**"
     - "!**/.astro/**"
+    - "!public/catalog/mcps.json"
 
   path_instructions:
     - path: "**/*"

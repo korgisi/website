@@ -1,5 +1,5 @@
 ---
-import { CONTACT_EMAIL, GITHUB_ORG_URL } from "../site";
+import { CONTACT_EMAIL, GA_MEASUREMENT_ID, GITHUB_ORG_URL } from "../site";
 
 const year = new Date().getFullYear();
 ---
@@ -12,6 +12,11 @@ const year = new Date().getFullYear();
 			<a href="/support">Support</a>
 			<a href="/privacy">Privacy</a>
 			<a href="/terms">Terms</a>
+			{GA_MEASUREMENT_ID && (
+				<button type="button" class="footer-link-btn" data-cookie-settings>
+					Cookies
+				</button>
+			)}
 			<a href={GITHUB_ORG_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
 			<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
 		</nav>
